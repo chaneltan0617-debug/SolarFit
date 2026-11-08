@@ -1,0 +1,12 @@
+@model PlannedFeatureViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+@* Temporary placeholder. Reaching it proves the role check passed; each one is replaced in its phase. *@
+<h1 class="h3">@Model.Title</h1>
+<p class="text-muted">@Model.Description</p>
+<div class="alert alert-secondary">
+    This page is built in <strong>Phase @Model.Phase</strong>. You can see this placeholder because your role is
+    allowed here; other roles are refused by the server.
+</div>

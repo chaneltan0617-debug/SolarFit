@@ -1,0 +1,56 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<section class="row align-items-center g-4 py-lg-4">
+    <div class="col-lg-7">
+        <h1 class="display-6 fw-semibold">Size a solar power system from your own appliances.</h1>
+        <p class="lead text-muted">
+            List what you use and when you use it. SolarFit recommends panel, battery, and inverter capacity
+            for grid-tied, off-grid, and hybrid setups, estimates cost, savings, and payback, and shows every
+            assumption behind the numbers.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2">
+            @if (!(User.Identity?.IsAuthenticated ?? false))
+            {
+                <a class="btn btn-primary btn-lg" asp-area="Identity" asp-page="/Account/Register">Create a free account</a>
+                <a class="btn btn-outline-secondary btn-lg" asp-area="Identity" asp-page="/Account/Login">Log in</a>
+            }
+            else if (User.IsInRole(AppRoles.Owner))
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Assessment" asp-action="Index">Go to my assessments</a>
+            }
+            else if (User.IsInRole(AppRoles.Installer))
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Assessment" asp-action="Index">View shared assessments</a>
+            }
+            else if (User.IsInRole(AppRoles.Administrator))
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Admin" asp-action="Users">Open administration</a>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">How it works</h2>
+                <ol class="list-unstyled mb-0 d-grid gap-3">
+                    <li class="d-flex gap-3">
+                        <span class="sf-step-number">1</span>
+                        <span><strong>List your appliances.</strong> Wattage, quantity, daily hours, and whether each runs by day, by night, or continuously.</span>
+                    </li>
+                    <li class="d-flex gap-3">
+                        <span class="sf-step-number">2</span>
+                        <span><strong>Choose a configuration.</strong> Grid-tied, off-grid, or hybrid with battery backup.</span>
+                    </li>
+                    <li class="d-flex gap-3">
+                        <span class="sf-step-number">3</span>
+                        <span><strong>Compare and take the report.</strong> Cost, savings, and payback side by side, as a PDF to bring to installers.</span>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</section>
