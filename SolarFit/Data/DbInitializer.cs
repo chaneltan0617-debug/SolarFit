@@ -14,16 +14,45 @@ namespace SolarFit.Data
             var provider = scope.ServiceProvider;
             var logger = provider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DbInitializer));
 
+            var context = provider.GetRequiredService<SolarFitContext>();
             if (applyMigrations)
             {
-                await provider.GetRequiredService<SolarFitContext>().Database.MigrateAsync();
+                await context.Database.MigrateAsync();
             }
 
+            await SeedReferenceDataAsync(context);
             await SeedRolesAsync(provider.GetRequiredService<RoleManager<IdentityRole>>());
             await SeedAdministratorAsync(
                 provider.GetRequiredService<UserManager<ApplicationUser>>(),
                 provider.GetRequiredService<IConfiguration>(),
                 logger);
+        }
+
+        // Parameters are added by key, so a parameter introduced later still reaches an existing
+        // database. The other lists are seeded only into an empty table, so the administrator's
+        // edits are never overwritten.
+        private static async Task SeedReferenceDataAsync(SolarFitContext context)
+        {
+            var existingKeys = await context.SystemParameters.Select(p => p.Key).ToListAsync();
+            context.SystemParameters.AddRange(
+                SeedData.Parameters().Where(p => !existingKeys.Contains(p.Key)));
+
+            if (!await context.ApplianceReferences.AnyAsync())
+            {
+                context.ApplianceReferences.AddRange(SeedData.Appliances());
+            }
+
+            if (!await context.Components.AnyAsync())
+            {
+                context.Components.AddRange(SeedData.Components());
+            }
+
+            if (!await context.ElectricityRates.AnyAsync())
+            {
+                context.ElectricityRates.AddRange(SeedData.Rates());
+            }
+
+            await context.SaveChangesAsync();
         }
 
         private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
