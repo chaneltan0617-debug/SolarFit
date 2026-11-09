@@ -695,8 +695,32 @@ namespace SolarFit.Data.Migrations
                     b.Property<double>("DepthOfDischarge")
                         .HasColumnType("float");
 
+                    b.Property<decimal>("EquipmentCost")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<double>("EssentialLoadW")
                         .HasColumnType("float");
+
+                    b.Property<decimal?>("ExportCreditPerKwh")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<double>("FirstYearExportedKwh")
+                        .HasColumnType("float");
+
+                    b.Property<double>("FirstYearGenerationKwh")
+                        .HasColumnType("float");
+
+                    b.Property<decimal>("FirstYearSavings")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<double>("FirstYearSelfConsumedKwh")
+                        .HasColumnType("float");
+
+                    b.Property<bool>("HasSavings")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("InstallationCost")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<double>("InstalledArrayWp")
                         .HasColumnType("float");
@@ -726,8 +750,21 @@ namespace SolarFit.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("PaybackYear")
+                        .HasColumnType("int");
+
                     b.Property<double>("PeakDemandW")
                         .HasColumnType("float");
+
+                    b.Property<string>("RateUtilityName")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("RetailRatePerKwh")
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal>("TotalCost")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Warnings")
                         .HasMaxLength(2000)

@@ -5,18 +5,20 @@ using SolarFit.Models;
 
 namespace SolarFit.Services
 {
-    // Runs a sizing for one assessment: loads what SizingService needs from the database,
-    // sizes every setup that applies, and saves the results. SizingService does the maths;
-    // this class only gathers inputs and stores outputs.
+    // Runs a sizing for one assessment: loads what the services need from the database, sizes
+    // every setup that applies, projects its costs and savings, and saves the results.
+    // SizingService and FinancialService do the maths; this class only gathers and stores.
     public class SizingRunService
     {
         private readonly SolarFitContext _context;
         private readonly ISizingService _sizing;
+        private readonly IFinancialService _finance;
 
-        public SizingRunService(SolarFitContext context, ISizingService sizing)
+        public SizingRunService(SolarFitContext context, ISizingService sizing, IFinancialService finance)
         {
             _context = context;
             _sizing = sizing;
+            _finance = finance;
         }
 
         // Returns the problems that stopped the sizing, or an empty list when results were saved.
@@ -35,14 +37,34 @@ namespace SolarFit.Services
 
             // Parameters are read now, at computation time, so the latest administrator values apply.
             var parameterRows = await _context.SystemParameters.AsNoTracking().OrderBy(p => p.Id).ToListAsync();
+            var values = parameterRows.ToDictionary(p => p.Key, p => p.Value);
             SizingParameters parameters;
+            FinancialParameters financeParameters;
             try
             {
-                parameters = SizingParameters.FromValues(parameterRows.ToDictionary(p => p.Key, p => p.Value));
+                parameters = SizingParameters.FromValues(values);
+                financeParameters = FinancialParameters.FromValues(values);
             }
             catch (InvalidOperationException ex)
             {
                 return new List<string> { ex.Message };
+            }
+
+            // The utility's rate in force today (the newest one that has taken effect).
+            ElectricityRate? rate = null;
+            if (assessment.HasGridConnection)
+            {
+                rate = await _context.ElectricityRates.AsNoTracking()
+                    .Where(r => r.UtilityName == assessment.UtilityName && r.EffectiveDate <= DateTime.Today)
+                    .OrderByDescending(r => r.EffectiveDate)
+                    .FirstOrDefaultAsync();
+                if (rate == null)
+                {
+                    return new List<string>
+                    {
+                        $"There is no electricity rate in force for {assessment.UtilityName}. An administrator needs to add one first."
+                    };
+                }
             }
 
             // Candidates: active catalog items, plus the owner's own choices even if since deactivated.
@@ -89,8 +111,47 @@ namespace SolarFit.Services
 
             foreach (var o in outcomes)
             {
+                // Cost, savings, and payback over the system life for this setup.
+                var finance = _finance.Project(new FinancialRequest
+                {
+                    Configuration = o.Configuration,
+                    HasGridConnection = assessment.HasGridConnection,
+                    Appliances = appliances,
+                    InstalledArrayWp = o.InstalledArrayWp,
+                    InstalledBatteryWh = o.InstalledBatteryWh,
+                    DepthOfDischarge = o.DepthOfDischarge,
+                    Panel = o.Panel,
+                    PanelCount = o.PanelCount,
+                    Battery = o.Battery,
+                    BatteryCount = o.BatteryCount,
+                    Inverter = o.Inverter,
+                    RetailRatePerKwh = rate?.RetailRatePerKwh,
+                    ExportCreditPerKwh = rate?.ExportCreditPerKwh,
+                    Parameters = financeParameters
+                });
+
                 _context.SizingResults.Add(new SizingResult
                 {
+                    EquipmentCost = finance.EquipmentCost,
+                    InstallationCost = finance.InstallationCost,
+                    TotalCost = finance.TotalCost,
+                    HasSavings = finance.HasSavings,
+                    FirstYearSavings = finance.FirstYear.Savings,
+                    PaybackYear = finance.PaybackYear,
+                    FirstYearGenerationKwh = finance.FirstYear.GenerationKwh,
+                    FirstYearSelfConsumedKwh = finance.FirstYear.SelfConsumedKwh,
+                    FirstYearExportedKwh = finance.FirstYear.ExportedKwh,
+                    RateUtilityName = rate?.UtilityName,
+                    RetailRatePerKwh = rate?.RetailRatePerKwh,
+                    ExportCreditPerKwh = rate?.ExportCreditPerKwh,
+                    Projections = finance.Years.Select(y => new FinancialProjection
+                    {
+                        Year = y.Year,
+                        GenerationKwh = y.GenerationKwh,
+                        Savings = y.Savings,
+                        Costs = y.Costs,
+                        CumulativePosition = y.CumulativePosition
+                    }).ToList(),
                     AssessmentId = assessmentId,
                     ConfigurationType = o.Configuration,
                     DailyEnergyWh = o.DailyEnergyWh,

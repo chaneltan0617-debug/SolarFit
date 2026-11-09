@@ -25,6 +25,11 @@ namespace SolarFit.ViewModels
         public List<BillCheckViewModel> BillChecks { get; set; } = new();
         public decimal BillThresholdPercent { get; set; }
         public List<AssumptionRowViewModel> Assumptions { get; set; } = new();
+
+        // The electricity rate in force when the system was sized (null without a grid connection).
+        public string? RateUtilityName { get; set; }
+        public decimal? RetailRatePerKwh { get; set; }
+        public decimal? ExportCreditPerKwh { get; set; }
         public ComponentChoiceViewModel ComponentChoice { get; set; } = new();
 
         // Wh -> kWh for display.
@@ -92,6 +97,62 @@ namespace SolarFit.ViewModels
         public decimal Value { get; set; }
         public string Unit { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
+    }
+
+    // The Compare page (SRS-FR-09): the setups side by side with cost, savings, and payback,
+    // SolarFit's recommendation, and BR-08's "battery not financially justified" flag.
+    public class ComparisonPageViewModel
+    {
+        public int AssessmentId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public bool IsOwner { get; set; }
+        public bool IsOutdated { get; set; }
+        public bool HasGridConnection { get; set; }
+        public DateTime ComputedAt { get; set; }
+        public ConfigurationType? ChosenSetup { get; set; }
+        public ConfigurationType RecommendedSetup { get; set; }
+        public string RecommendationReason { get; set; } = string.Empty;
+        public string? RateUtilityName { get; set; }
+        public decimal? RetailRatePerKwh { get; set; }
+        public decimal? ExportCreditPerKwh { get; set; }
+        public int SystemLifeYears { get; set; }
+        public List<SetupFinanceViewModel> Setups { get; set; } = new();
+    }
+
+    public class SetupFinanceViewModel
+    {
+        public ConfigurationType Configuration { get; set; }
+        public string PanelSummary { get; set; } = string.Empty;
+        public string? BatterySummary { get; set; }
+        public string? InverterSummary { get; set; }
+
+        public decimal EquipmentCost { get; set; }
+        public decimal InstallationCost { get; set; }
+        public decimal TotalCost { get; set; }
+        public bool HasSavings { get; set; }
+        public decimal FirstYearSavings { get; set; }
+        public int? PaybackYear { get; set; }
+        public decimal FinalPosition { get; set; }
+        public decimal FinalPositionAmount => Math.Abs(FinalPosition); // shown as "ahead/behind by"
+        public double FirstYearGenerationKwh { get; set; }
+        public double FirstYearSelfConsumedKwh { get; set; }
+        public double FirstYearExportedKwh { get; set; }
+
+        // BR-08: why a battery setup isn't financially justified, or null.
+        public string? NotJustifiedReason { get; set; }
+        public bool IsRecommended { get; set; }
+        public bool IsChosen { get; set; }
+
+        public List<ProjectionRowViewModel> Years { get; set; } = new();
+    }
+
+    public class ProjectionRowViewModel
+    {
+        public int Year { get; set; }
+        public double GenerationKwh { get; set; }
+        public decimal Savings { get; set; }
+        public decimal Costs { get; set; }
+        public decimal CumulativePosition { get; set; }
     }
 
     // "Change components": the owner may pick a panel or battery model; blank = SolarFit picks.

@@ -36,6 +36,7 @@ builder.Services.AddTransient<IEmailSender, DevFolderEmailSender>();
 builder.Services.AddScoped<AssessmentAccessService>();
 builder.Services.AddScoped<ParameterService>();
 builder.Services.AddScoped<ISizingService, SizingService>();
+builder.Services.AddScoped<IFinancialService, FinancialService>();
 builder.Services.AddScoped<SizingRunService>();
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);

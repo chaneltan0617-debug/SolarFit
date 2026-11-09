@@ -52,7 +52,9 @@ namespace SolarFit.Data
                 Param(ParameterKeys.BackupHoursSometimes, 4m, "h",
                     "Battery backup for essential appliances when the owner says brownouts happen 'sometimes - a few hours'." + Sample),
                 Param(ParameterKeys.BackupHoursOften, 12m, "h",
-                    "Battery backup for essential appliances when the owner says brownouts happen 'often - half a day or longer'." + Sample)
+                    "Battery backup for essential appliances when the owner says brownouts happen 'often - half a day or longer'." + Sample),
+                Param(ParameterKeys.ContinuousDaytimeShare, 0.5m, "fraction",
+                    "Share of a 'day and night' appliance's energy used while the sun is up, for the savings estimate." + Sample)
             };
         }
 

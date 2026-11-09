@@ -1,0 +1,205 @@
+@model ComparisonPageViewModel
+@{
+    ViewData["Title"] = "Compare setups - " + Model.Name;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-controller="Assessment" asp-action="Index">@(Model.IsOwner ? "My assessments" : "Shared with me")</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Assessment" asp-action="Details" asp-route-id="@Model.AssessmentId" class="text-break">@Model.Name</a></li>
+        <li class="breadcrumb-item"><a asp-action="Result" asp-route-assessmentId="@Model.AssessmentId">Sizing results</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Compare</li>
+    </ol>
+</nav>
+
+@if (TempData["SizingMessage"] is string message)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @message
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<h1 class="h3 mb-1">Compare cost, savings, and payback</h1>
+<p class="small text-muted">Worked out @Model.ComputedAt.ToString("MMM d, yyyy h:mm tt") over a @Model.SystemLifeYears-year service life.</p>
+
+@if (Model.IsOutdated)
+{
+    <div class="alert alert-warning">
+        The appliances or details changed after this was worked out.
+        @(Model.IsOwner ? "Size the system again from the results page to update these figures." : "Ask the owner to size it again.")
+    </div>
+}
+
+<div class="alert alert-success">
+    <strong>SolarFit suggests: @Model.RecommendedSetup.GetDisplayName().</strong> @Model.RecommendationReason
+    @if (Model.ChosenSetup != null && Model.ChosenSetup != Model.RecommendedSetup)
+    {
+        <div class="small mt-1">You chose @Model.ChosenSetup.Value.GetDisplayName().ToLowerInvariant(); that's fine, it's your decision.</div>
+    }
+</div>
+
+<div class="row g-4 mb-4">
+    @foreach (var setup in Model.Setups)
+    {
+        <div class="col-lg-4">
+            <div class="card h-100 border-0 shadow-sm @(setup.IsRecommended ? "border-top border-4 border-success" : "")">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <h2 class="h4 mb-0">@setup.Configuration.GetDisplayName()</h2>
+                        @if (setup.IsRecommended)
+                        {
+                            <span class="badge text-bg-success">Suggested</span>
+                        }
+                        @if (setup.IsChosen)
+                        {
+                            <span class="badge text-bg-primary">Your choice</span>
+                        }
+                    </div>
+
+                    <ul class="list-unstyled small text-muted mb-3">
+                        <li>@setup.PanelSummary</li>
+                        @if (setup.BatterySummary != null)
+                        {
+                            <li>@setup.BatterySummary</li>
+                        }
+                        @if (setup.InverterSummary != null)
+                        {
+                            <li>@setup.InverterSummary</li>
+                        }
+                    </ul>
+
+                    <dl class="mb-3">
+                        <dt>Total cost</dt>
+                        <dd class="fs-5 mb-0">@setup.TotalCost.ToString("C0")</dd>
+                        <dd class="small text-muted">equipment @setup.EquipmentCost.ToString("C0") + installation @setup.InstallationCost.ToString("C0")</dd>
+
+                        <dt>Savings in the first year</dt>
+                        @if (setup.HasSavings)
+                        {
+                            <dd class="fs-5 mb-0">@setup.FirstYearSavings.ToString("C0")</dd>
+                            <dd class="small text-muted">
+                                @setup.FirstYearSelfConsumedKwh.ToString("N0") kWh used at home
+                                @if (setup.FirstYearExportedKwh > 0)
+                                {
+                                    <span>+ @setup.FirstYearExportedKwh.ToString("N0") kWh sold to the grid</span>
+                                }
+                            </dd>
+                        }
+                        else
+                        {
+                            <dd class="small text-muted">None to count: there is no electricity bill here to save on.</dd>
+                        }
+
+                        <dt>Payback</dt>
+                        @if (!setup.HasSavings)
+                        {
+                            <dd class="small text-muted">Not applicable without a grid connection.</dd>
+                        }
+                        else if (setup.PaybackYear != null)
+                        {
+                            <dd class="fs-5">Year @setup.PaybackYear</dd>
+                        }
+                        else
+                        {
+                            <dd class="fw-semibold text-danger">Not reached within the expected service life</dd>
+                        }
+
+                        @if (setup.HasSavings)
+                        {
+                            <dt>After @Model.SystemLifeYears years</dt>
+                            <dd class="mb-0 @(setup.FinalPosition >= 0 ? "text-success" : "text-danger")">
+                                @(setup.FinalPosition >= 0 ? "Ahead by" : "Behind by") @setup.FinalPositionAmount.ToString("C0")
+                            </dd>
+                        }
+                        else
+                        {
+                            <dt>Spent over @Model.SystemLifeYears years</dt>
+                            <dd class="mb-0">@setup.FinalPositionAmount.ToString("C0")</dd>
+                            <dd class="small text-muted">including maintenance and replacing parts that wear out</dd>
+                        }
+                    </dl>
+
+                    @if (setup.NotJustifiedReason != null)
+                    {
+                        <div class="alert alert-warning small py-2">
+                            <strong>Battery not financially justified.</strong> @setup.NotJustifiedReason
+                        </div>
+                    }
+
+                    <div class="mt-auto">
+                        @if (Model.IsOwner)
+                        {
+                            @if (setup.IsChosen)
+                            {
+                                <span class="btn btn-primary disabled w-100" aria-disabled="true">Chosen</span>
+                            }
+                            else
+                            {
+                                <form asp-action="Choose" asp-route-assessmentId="@Model.AssessmentId" method="post">
+                                    <input type="hidden" name="configuration" value="@setup.Configuration" />
+                                    <button type="submit" class="btn btn-outline-primary w-100">Choose this setup</button>
+                                </form>
+                            }
+                        }
+
+                        <details class="mt-3">
+                            <summary class="small">Year-by-year figures</summary>
+                            <div class="table-responsive position-relative mt-2">
+                                <table class="table table-sm small mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Year</th>
+                                            <th class="text-end">Savings</th>
+                                            <th class="text-end">Costs</th>
+                                            <th class="text-end">Position</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var year in setup.Years)
+                                        {
+                                            <tr class="@(year.Year == setup.PaybackYear ? "table-success" : "")">
+                                                <td>@year.Year</td>
+                                                <td class="text-end">@year.Savings.ToString("N0")</td>
+                                                <td class="text-end">@year.Costs.ToString("N0")</td>
+                                                <td class="text-end @(year.CumulativePosition >= 0 ? "text-success" : "text-danger")">@year.CumulativePosition.ToString("N0")</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body small">
+        <h2 class="h6 text-uppercase text-muted">How to read this</h2>
+        <ul class="mb-0">
+            <li><strong>Total cost</strong> is the equipment plus installation, mounting, wiring, and protection.</li>
+            <li>
+                <strong>Savings</strong> are the electricity you no longer buy
+                @if (Model.HasGridConnection && Model.RetailRatePerKwh != null)
+                {
+                    <span>
+                        (at @Model.RateUtilityName's @Model.RetailRatePerKwh.Value.ToString("C2") per kWh), plus what the utility pays
+                        for solar you send back (@Model.ExportCreditPerKwh?.ToString("C2") per kWh, under net metering).
+                    </span>
+                }
+                Panels slowly produce less each year, and electricity prices rise; both are included.
+            </li>
+            <li>
+                <strong>Payback</strong> is the first year your total savings exceed everything you spent, including yearly
+                maintenance and replacing parts that wear out (such as batteries and inverters).
+            </li>
+            <li>
+                Every value used is listed on the <a asp-action="Result" asp-route-assessmentId="@Model.AssessmentId">sizing results</a> page.
+                These are preliminary estimates, not a design by a licensed professional.
+            </li>
+        </ul>
+    </div>
+</div>

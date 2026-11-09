@@ -266,6 +266,7 @@
                     @if (Model.HasResults)
                     {
                         <a asp-controller="Sizing" asp-action="Result" asp-route-assessmentId="@Model.Id" class="btn btn-outline-primary">View results</a>
+                        <a asp-controller="Sizing" asp-action="Compare" asp-route-assessmentId="@Model.Id" class="btn btn-outline-success">Compare</a>
                     }
                     @if (Model.IsOwner)
                     {

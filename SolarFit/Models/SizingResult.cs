@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SolarFit.Models
 {
@@ -74,6 +75,45 @@ namespace SolarFit.Models
         // Sizing warnings (one per line), e.g. no inverter in the catalog is large enough.
         [StringLength(2000)]
         public string? Warnings { get; set; }
+
+        // ---- Financial summary (Phase 5); the year-by-year rows are in Projections. ----
+
+        [Column(TypeName = "decimal(18,2)")]
+        [Display(Name = "Equipment Cost")]
+        public decimal EquipmentCost { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        [Display(Name = "Installation Cost")]
+        public decimal InstallationCost { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        [Display(Name = "Total Cost")]
+        public decimal TotalCost { get; set; }
+
+        // False when there is no grid connection (no bill is avoided).
+        public bool HasSavings { get; set; }
+
+        [Column(TypeName = "decimal(18,2)")]
+        [Display(Name = "First-Year Savings")]
+        public decimal FirstYearSavings { get; set; }
+
+        // Null = payback not reached within the expected service life.
+        [Display(Name = "Payback Year")]
+        public int? PaybackYear { get; set; }
+
+        public double FirstYearGenerationKwh { get; set; }
+        public double FirstYearSelfConsumedKwh { get; set; }
+        public double FirstYearExportedKwh { get; set; }
+
+        // The electricity rate in force at computation time (shown with the assumptions).
+        [StringLength(100)]
+        public string? RateUtilityName { get; set; }
+
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? RetailRatePerKwh { get; set; }
+
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? ExportCreditPerKwh { get; set; }
 
         [Display(Name = "Computed")]
         public DateTime ComputedAt { get; set; }

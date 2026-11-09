@@ -21,19 +21,22 @@ namespace SolarFit.Controllers
         private readonly AssessmentAccessService _access;
         private readonly SizingRunService _runner;
         private readonly ISizingService _sizing;
+        private readonly IFinancialService _finance;
 
         public SizingController(
             SolarFitContext context,
             UserManager<ApplicationUser> userManager,
             AssessmentAccessService access,
             SizingRunService runner,
-            ISizingService sizing)
+            ISizingService sizing,
+            IFinancialService finance)
         {
             _context = context;
             _userManager = userManager;
             _access = access;
             _runner = runner;
             _sizing = sizing;
+            _finance = finance;
         }
 
         private string CurrentUserId => _userManager.GetUserId(User)!;
@@ -107,6 +110,9 @@ namespace SolarFit.Controllers
                 NightEnergyWh = first.NightEnergyWh,
                 PeakDemandW = first.PeakDemandW,
                 BillThresholdPercent = Assumption(ParameterKeys.BillDeviationThreshold),
+                RateUtilityName = first.RateUtilityName,
+                RetailRatePerKwh = first.RetailRatePerKwh,
+                ExportCreditPerKwh = first.ExportCreditPerKwh,
                 Assumptions = snapshot.Select(s => new AssumptionRowViewModel
                 {
                     Key = s.Key,
@@ -217,6 +223,125 @@ namespace SolarFit.Controllers
 
             TempData["SizingMessage"] = "Components updated and the system was sized again.";
             return RedirectToAction(nameof(Result), new { assessmentId });
+        }
+
+        // GET /sizing/compare/5 - the setups side by side with cost, savings, and payback.
+        [HttpGet("compare/{assessmentId:int}")]
+        public async Task<IActionResult> Compare(int assessmentId)
+        {
+            var userId = CurrentUserId;
+            if (!await _access.CanViewAsync(assessmentId, userId))
+            {
+                return NotFound();
+            }
+
+            var assessment = await _context.Assessments.AsNoTracking().FirstAsync(a => a.Id == assessmentId);
+            var results = await _context.SizingResults
+                .Include(r => r.PanelComponent)
+                .Include(r => r.BatteryComponent)
+                .Include(r => r.InverterComponent)
+                .Include(r => r.Projections)
+                .Where(r => r.AssessmentId == assessmentId)
+                .AsSplitQuery()
+                .AsNoTracking()
+                .ToListAsync();
+
+            if (results.Count == 0)
+            {
+                TempData["AssessmentMessage"] = "This assessment hasn't been sized yet.";
+                return RedirectToAction("Details", "Assessment", new { id = assessmentId });
+            }
+
+            var order = SizingService.ApplicableConfigurations(true).ToList();
+            results = results.OrderBy(r => order.IndexOf(r.ConfigurationType)).ToList();
+            var first = results[0];
+            var lifeYears = (int)(SizingRunService.ReadSnapshot(first.ParametersSnapshot)
+                .FirstOrDefault(s => s.Key == ParameterKeys.SystemLifeYears)?.Value ?? 0);
+
+            // BR-08 and the recommendation compare the setups' paybacks (FinancialService rules).
+            var summaries = results.Select(r => new SetupSummary
+            {
+                Configuration = r.ConfigurationType,
+                PaybackYear = r.PaybackYear,
+                TotalCost = r.TotalCost,
+                FinalPosition = r.Projections.OrderBy(p => p.Year).LastOrDefault()?.CumulativePosition ?? -r.TotalCost
+            }).ToList();
+            var gridTiedPayback = summaries.FirstOrDefault(s => s.Configuration == ConfigurationType.GridTied)?.PaybackYear;
+            var recommendation = _finance.Recommend(assessment.HasGridConnection, assessment.BrownoutFrequency, summaries);
+
+            var model = new ComparisonPageViewModel
+            {
+                AssessmentId = assessment.Id,
+                Name = assessment.Name,
+                IsOwner = assessment.UserId == userId,
+                IsOutdated = assessment.Status == AssessmentStatus.Outdated,
+                HasGridConnection = assessment.HasGridConnection,
+                ComputedAt = first.ComputedAt,
+                ChosenSetup = assessment.ConfigurationType,
+                RecommendedSetup = recommendation.Configuration,
+                RecommendationReason = recommendation.Reason,
+                RateUtilityName = first.RateUtilityName,
+                RetailRatePerKwh = first.RetailRatePerKwh,
+                ExportCreditPerKwh = first.ExportCreditPerKwh,
+                SystemLifeYears = lifeYears,
+                Setups = results.Select((r, i) => new SetupFinanceViewModel
+                {
+                    Configuration = r.ConfigurationType,
+                    PanelSummary = $"{r.PanelCount} × {Label(r.PanelComponent)}",
+                    BatterySummary = r.BatteryComponent == null ? null : $"{r.BatteryCount} × {Label(r.BatteryComponent)}",
+                    InverterSummary = r.InverterComponent == null ? null : $"1 × {Label(r.InverterComponent)}",
+                    EquipmentCost = r.EquipmentCost,
+                    InstallationCost = r.InstallationCost,
+                    TotalCost = r.TotalCost,
+                    HasSavings = r.HasSavings,
+                    FirstYearSavings = r.FirstYearSavings,
+                    PaybackYear = r.PaybackYear,
+                    FinalPosition = summaries[i].FinalPosition,
+                    FirstYearGenerationKwh = r.FirstYearGenerationKwh,
+                    FirstYearSelfConsumedKwh = r.FirstYearSelfConsumedKwh,
+                    FirstYearExportedKwh = r.FirstYearExportedKwh,
+                    NotJustifiedReason = _finance.BatteryNotJustifiedReason(summaries[i], gridTiedPayback, assessment.HasGridConnection, lifeYears),
+                    IsRecommended = r.ConfigurationType == recommendation.Configuration,
+                    IsChosen = r.ConfigurationType == assessment.ConfigurationType,
+                    Years = r.Projections.OrderBy(p => p.Year).Select(p => new ProjectionRowViewModel
+                    {
+                        Year = p.Year,
+                        GenerationKwh = p.GenerationKwh,
+                        Savings = p.Savings,
+                        Costs = p.Costs,
+                        CumulativePosition = p.CumulativePosition
+                    }).ToList()
+                }).ToList()
+            };
+
+            return View(model);
+        }
+
+        // POST /sizing/choose/5 - the owner picks the setup they want (SRS-FR-04).
+        [HttpPost("choose/{assessmentId:int}")]
+        [Authorize(Roles = AppRoles.Owner)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Choose([FromRoute] int assessmentId, ConfigurationType configuration)
+        {
+            var assessment = await _access.FindOwnedAsync(assessmentId, CurrentUserId);
+            if (assessment == null)
+            {
+                return NotFound();
+            }
+
+            // Only a setup that was actually sized for this place can be chosen
+            // (an unknown value fails model binding and is refused too).
+            if (!ModelState.IsValid ||
+                !await _context.SizingResults.AnyAsync(r => r.AssessmentId == assessmentId && r.ConfigurationType == configuration))
+            {
+                return BadRequest();
+            }
+
+            assessment.ConfigurationType = configuration;
+            await _context.SaveChangesAsync();
+
+            TempData["SizingMessage"] = $"You chose {configuration.GetDisplayName().ToLowerInvariant()}.";
+            return RedirectToAction(nameof(Compare), new { assessmentId });
         }
 
         private async Task<bool> IsTypeAsync(int componentId, ComponentType type)

@@ -23,5 +23,6 @@ namespace SolarFit.Models
         public const string SystemLifeYears = "SystemLifeYears";
         public const string BackupHoursSometimes = "BackupHoursSometimes";
         public const string BackupHoursOften = "BackupHoursOften";
+        public const string ContinuousDaytimeShare = "ContinuousDaytimeShare";
     }
 }
