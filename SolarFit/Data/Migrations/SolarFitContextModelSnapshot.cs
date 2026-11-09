@@ -666,6 +666,9 @@ namespace SolarFit.Data.Migrations
                     b.Property<int>("AssessmentId")
                         .HasColumnType("int");
 
+                    b.Property<double>("BackupHours")
+                        .HasColumnType("float");
+
                     b.Property<double>("BatteryAh")
                         .HasColumnType("float");
 
@@ -689,10 +692,25 @@ namespace SolarFit.Data.Migrations
                     b.Property<double>("DailyEnergyWh")
                         .HasColumnType("float");
 
+                    b.Property<double>("DepthOfDischarge")
+                        .HasColumnType("float");
+
+                    b.Property<double>("EssentialLoadW")
+                        .HasColumnType("float");
+
+                    b.Property<double>("InstalledArrayWp")
+                        .HasColumnType("float");
+
+                    b.Property<double>("InstalledBatteryWh")
+                        .HasColumnType("float");
+
                     b.Property<int?>("InverterComponentId")
                         .HasColumnType("int");
 
                     b.Property<double>("InverterW")
+                        .HasColumnType("float");
+
+                    b.Property<double>("LargestMotorW")
                         .HasColumnType("float");
 
                     b.Property<double>("NightEnergyWh")
@@ -710,6 +728,10 @@ namespace SolarFit.Data.Migrations
 
                     b.Property<double>("PeakDemandW")
                         .HasColumnType("float");
+
+                    b.Property<string>("Warnings")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
 
                     b.HasKey("Id");
 

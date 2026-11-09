@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -92,6 +93,7 @@ namespace SolarFit.Controllers
             var assessment = await _context.Assessments
                 .Include(a => a.User)
                 .Include(a => a.Appliances)
+                .Include(a => a.BillRecords)
                 .Include(a => a.Shares).ThenInclude(s => s.Installer)
                 .AsSplitQuery() // one SQL query per list instead of one joined query that multiplies rows
                 .AsNoTracking()
@@ -114,6 +116,17 @@ namespace SolarFit.Controllers
                 Appliances = assessment.Appliances
                     .OrderBy(e => e.Id)
                     .Select(e => ApplianceController.ToRow(e, isOwner))
+                    .ToList(),
+                HasResults = await _context.SizingResults.AnyAsync(r => r.AssessmentId == id),
+                Bills = assessment.BillRecords
+                    .OrderBy(b => b.MonthYear)
+                    .Select(b => new BillRowViewModel
+                    {
+                        Id = b.Id,
+                        Month = b.MonthYear,
+                        KwhConsumed = b.KwhConsumed,
+                        AmountPaid = b.AmountPaid
+                    })
                     .ToList()
             };
 
@@ -361,6 +374,74 @@ namespace SolarFit.Controllers
                 _context.AssessmentShares.Remove(share);
                 await _context.SaveChangesAsync();
                 TempData["AssessmentMessage"] = "The installer no longer has access.";
+            }
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // POST /assessments/bills/5 - add an electricity bill (optional; used for a warning only).
+        [HttpPost("bills/{id:int}")]
+        [Authorize(Roles = AppRoles.Owner)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AddBill([FromRoute] int id, [Bind(Prefix = "BillForm")] BillFormViewModel model)
+        {
+            var assessment = await _access.FindOwnedAsync(id, CurrentUserId);
+            if (assessment == null)
+            {
+                return NotFound();
+            }
+
+            if (!ModelState.IsValid)
+            {
+                TempData["AssessmentError"] = string.Join(" ",
+                    ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Distinct());
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var month = DateTime.ParseExact(model.Month, "yyyy-MM", CultureInfo.InvariantCulture);
+            if (month > DateTime.Today)
+            {
+                TempData["AssessmentError"] = "The billing month can't be in the future.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            if (await _context.BillRecords.AnyAsync(b => b.AssessmentId == id && b.MonthYear == month))
+            {
+                TempData["AssessmentError"] = $"A bill for {month:MMMM yyyy} is already entered. Remove it first to change it.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            _context.BillRecords.Add(new BillRecord
+            {
+                AssessmentId = id,
+                MonthYear = month,
+                KwhConsumed = model.KwhConsumed!.Value,
+                AmountPaid = model.AmountPaid!.Value
+            });
+            await _context.SaveChangesAsync();
+
+            TempData["AssessmentMessage"] = $"Bill for {month:MMMM yyyy} added.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // POST /assessments/bills/5/remove/3
+        [HttpPost("bills/{id:int}/remove/{billId:int}")]
+        [Authorize(Roles = AppRoles.Owner)]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveBill([FromRoute] int id, [FromRoute] int billId)
+        {
+            var assessment = await _access.FindOwnedAsync(id, CurrentUserId);
+            if (assessment == null)
+            {
+                return NotFound();
+            }
+
+            var bill = await _context.BillRecords.FirstOrDefaultAsync(b => b.Id == billId && b.AssessmentId == id);
+            if (bill != null)
+            {
+                _context.BillRecords.Remove(bill);
+                await _context.SaveChangesAsync();
+                TempData["AssessmentMessage"] = "Bill removed.";
             }
 
             return RedirectToAction(nameof(Details), new { id });

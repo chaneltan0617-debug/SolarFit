@@ -1,0 +1,164 @@
+@model SizingResultPageViewModel
+@{
+    ViewData["Title"] = "Sizing results - " + Model.Name;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+        <li class="breadcrumb-item"><a asp-controller="Assessment" asp-action="Index">@(Model.IsOwner ? "My assessments" : "Shared with me")</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Assessment" asp-action="Details" asp-route-id="@Model.AssessmentId" class="text-break">@Model.Name</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Sizing results</li>
+    </ol>
+</nav>
+
+@if (TempData["SizingMessage"] is string message)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @message
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">What your place needs</h1>
+        <div class="small text-muted">Sized @Model.ComputedAt.ToString("MMM d, yyyy h:mm tt")</div>
+    </div>
+    @if (Model.IsOwner)
+    {
+        <form asp-action="Compute" asp-route-assessmentId="@Model.AssessmentId" method="post">
+            <button type="submit" class="btn btn-outline-primary">Size again</button>
+        </form>
+    }
+</div>
+
+@if (Model.IsOutdated)
+{
+    <div class="alert alert-warning">
+        The appliances or details changed after this was sized, so these numbers may be out of date.
+        @(Model.IsOwner ? "Click \"Size again\" to update them." : "Ask the owner to size it again.")
+    </div>
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6 text-uppercase text-muted">Your electricity use</h2>
+        <p class="mb-0">
+            Your appliances use about <strong>@Model.DailyEnergyKwh.ToString("0.0") kWh a day</strong>,
+            of which @Model.NightEnergyKwh.ToString("0.0") kWh is after dark or around the clock.
+            At the busiest moment they draw about <strong>@Model.PeakDemandW.ToString("N0") W</strong>.
+            <span class="text-muted small d-block mt-1">
+                A kWh (kilowatt-hour) is the unit on your electricity bill: a 1,000 W appliance running for one hour.
+            </span>
+        </p>
+    </div>
+</div>
+
+@if (Model.BillChecks.Any())
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h2 class="h6 text-uppercase text-muted">Compared with your bills</h2>
+            <ul class="list-unstyled mb-0">
+                @foreach (var bill in Model.BillChecks)
+                {
+                    <li class="mb-2">
+                        <strong>@bill.Month.ToString("MMMM yyyy"):</strong>
+                        your bill shows @bill.BilledKwh.ToString("N0") kWh; your appliance list works out to
+                        @bill.ComputedKwh.ToString("N0") kWh.
+                        @if (bill.ExceedsThreshold)
+                        {
+                            <div class="alert alert-warning py-2 small mt-1 mb-0">
+                                That's @bill.DeviationPercent.ToString("0")% @(bill.ProfileIsHigher ? "more" : "less") than your bill
+                                (more than the @Model.BillThresholdPercent.ToString("0.##")% allowed). Check the watts and hours you entered;
+                                the sizing below still uses your appliance list.
+                            </div>
+                        }
+                        else
+                        {
+                            <span class="text-success small">Within @Model.BillThresholdPercent.ToString("0.##")% of your bill.</span>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+}
+
+@foreach (var note in Model.NotSizedNotes)
+{
+    <div class="alert alert-secondary">@note</div>
+}
+
+@foreach (var setup in Model.Setups)
+{
+    <partial name="_SetupCard" model="setup" />
+}
+
+<div class="alert alert-info">
+    <strong>Coming next:</strong> the cost, yearly savings, and payback period of each setup, so you can see which one
+    is worth it for you before choosing.
+</div>
+
+@if (Model.IsOwner)
+{
+    <details class="card border-0 shadow-sm mb-4">
+        <summary class="card-body fw-semibold">Change components (optional)</summary>
+        <div class="card-body pt-0">
+            <p class="small text-muted">
+                SolarFit picks the models with the lowest cost over the system's life. If you or your installer prefer a
+                particular panel or battery, choose it here and the system is sized again with it.
+            </p>
+            <form asp-action="Components" asp-route-assessmentId="@Model.AssessmentId" method="post" class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="ComponentChoice.SelectedPanelId" class="form-label"></label>
+                    <select asp-for="ComponentChoice.SelectedPanelId" asp-items="Model.ComponentChoice.PanelOptions" class="form-select">
+                        <option value="">Let SolarFit choose (recommended)</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ComponentChoice.SelectedBatteryId" class="form-label"></label>
+                    <select asp-for="ComponentChoice.SelectedBatteryId" asp-items="Model.ComponentChoice.BatteryOptions" class="form-select">
+                        <option value="">Let SolarFit choose (recommended)</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Save and size again</button>
+                </div>
+            </form>
+        </div>
+    </details>
+}
+
+<details class="card border-0 shadow-sm mb-4" open>
+    <summary class="card-body fw-semibold">Every assumption used in these results</summary>
+    <div class="card-body pt-0">
+        <p class="small text-muted">
+            These values were in force when the system was sized. An administrator maintains them; later changes don't
+            alter these results until the system is sized again.
+        </p>
+        <div class="table-responsive">
+            <table class="table table-sm small align-middle mb-0">
+                <thead>
+                    <tr><th>Parameter</th><th class="text-end">Value</th><th>Unit</th><th>What it means</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Assumptions)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@row.Key</td>
+                            <td class="text-end">@row.Value.ToString("0.######")</td>
+                            <td>@row.Unit</td>
+                            <td>@row.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</details>
+
+<p class="small text-muted">
+    These are preliminary estimates computed from the appliances you entered and the parameters above. They are not a design
+    by a licensed professional; ask an installer to confirm before buying.
+</p>

@@ -35,6 +35,8 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
 builder.Services.AddTransient<IEmailSender, DevFolderEmailSender>();
 builder.Services.AddScoped<AssessmentAccessService>();
 builder.Services.AddScoped<ParameterService>();
+builder.Services.AddScoped<ISizingService, SizingService>();
+builder.Services.AddScoped<SizingRunService>();
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddControllersWithViews();

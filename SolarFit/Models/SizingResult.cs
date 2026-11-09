@@ -51,6 +51,30 @@ namespace SolarFit.Models
         public int? InverterComponentId { get; set; }
         public Component? InverterComponent { get; set; }
 
+        // The numbers behind the recommendation, kept so the results page can explain it even
+        // after the appliance list changes.
+        [Display(Name = "Installed Array (Wp)")]
+        public double InstalledArrayWp { get; set; }
+
+        [Display(Name = "Installed Battery (Wh)")]
+        public double InstalledBatteryWh { get; set; }
+
+        [Display(Name = "Largest Motor (W)")]
+        public double LargestMotorW { get; set; }
+
+        [Display(Name = "Essential Load (W)")]
+        public double EssentialLoadW { get; set; }
+
+        [Display(Name = "Backup Hours")]
+        public double BackupHours { get; set; }
+
+        [Display(Name = "Depth of Discharge")]
+        public double DepthOfDischarge { get; set; }
+
+        // Sizing warnings (one per line), e.g. no inverter in the catalog is large enough.
+        [StringLength(2000)]
+        public string? Warnings { get; set; }
+
         [Display(Name = "Computed")]
         public DateTime ComputedAt { get; set; }
 

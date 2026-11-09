@@ -29,6 +29,38 @@ namespace SolarFit.ViewModels
         public List<ApplianceReferenceOption> References { get; set; } = new();
         public List<ShareRowViewModel> Shares { get; set; } = new();
         public ShareFormViewModel ShareForm { get; set; } = new();
+
+        public bool HasResults { get; set; }
+        public List<BillRowViewModel> Bills { get; set; } = new();
+        public BillFormViewModel BillForm { get; set; } = new();
+    }
+
+    public class BillRowViewModel
+    {
+        public int Id { get; set; }
+        public DateTime Month { get; set; }
+        public double KwhConsumed { get; set; }
+        public decimal AmountPaid { get; set; }
+    }
+
+    // An electricity bill the owner copies from paper; optional, used only for a warning.
+    public class BillFormViewModel
+    {
+        // From <input type="month">, e.g. "2026-10".
+        [Required(ErrorMessage = "Choose the billing month.")]
+        [RegularExpression(@"^\d{4}-\d{2}$", ErrorMessage = "Choose the billing month.")]
+        [Display(Name = "Billing month")]
+        public string Month { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Enter the kWh shown on the bill.")]
+        [Range(0.01, double.MaxValue, ErrorMessage = "The kWh must be more than 0.")]
+        [Display(Name = "kWh used")]
+        public double? KwhConsumed { get; set; }
+
+        [Required(ErrorMessage = "Enter the amount on the bill.")]
+        [Range(0, double.MaxValue, ErrorMessage = "The amount can't be negative.")]
+        [Display(Name = "Amount (₱)")]
+        public decimal? AmountPaid { get; set; }
     }
 
     public class ShareRowViewModel

@@ -1,0 +1,109 @@
+@model SetupResultViewModel
+@* One setup's recommendation, with a plain-language "why" for each component, written for an
+   owner with no technical background. The numbers come from the stored result and the
+   parameter snapshot; nothing is calculated here. *@
+@{
+    var (title, summary) = Model.Configuration switch
+    {
+        ConfigurationType.GridTied => ("Grid-tied", "Solar panels power your home during the day and send any extra to the grid. No battery: during a brownout the system switches off for safety. Usually the lowest cost."),
+        ConfigurationType.Hybrid => ("Hybrid", "Solar panels plus a battery that keeps your essential appliances running during brownouts, while you stay connected to the grid."),
+        _ => ("Off-grid", "Solar panels and a battery big enough to run the whole place on its own, day and night, with no grid connection.")
+    };
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h4 mb-1">@title</h2>
+        <p class="text-muted">@summary</p>
+
+        @foreach (var warning in Model.Warnings)
+        {
+            <div class="alert alert-warning py-2 small">@warning</div>
+        }
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100 bg-light">
+                    <h3 class="h6 text-uppercase text-muted mb-2">Solar panels</h3>
+                    <p class="fs-5 fw-semibold mb-1">@Model.PanelCount &times; @Model.PanelLabel</p>
+                    <p class="small mb-2">@Model.InstalledArrayKwp.ToString("0.00") kWp in total</p>
+                    <p class="small text-muted mb-0">
+                        <strong>Why:</strong> panels turn sunlight into electricity. With about
+                        @Model.PeakSunHours.ToString("0.##") hours of strong sun a day, and
+                        @Model.PerformanceRatio.ToString("P0") of the panels' rated output reaching your outlets
+                        after heat and wiring losses, your appliances need at least
+                        @Model.ArrayKwp.ToString("0.00") kWp of panels. That is rounded up to whole panels.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100 bg-light">
+                    <h3 class="h6 text-uppercase text-muted mb-2">Battery</h3>
+                    @if (!Model.HasBattery)
+                    {
+                        <p class="fs-5 fw-semibold mb-1">None</p>
+                        <p class="small text-muted mb-0">
+                            <strong>Why:</strong> a grid-tied system uses the grid instead of a battery at night.
+                        </p>
+                    }
+                    else if (Model.BatteryLabel == null)
+                    {
+                        <p class="small text-muted mb-0">No battery could be chosen from the catalog.</p>
+                    }
+                    else
+                    {
+                        <p class="fs-5 fw-semibold mb-1">@Model.BatteryCount &times; @Model.BatteryLabel</p>
+                        <p class="small mb-2">@Model.InstalledBatteryKwh.ToString("0.0") kWh stored (@Model.BatteryChemistry)</p>
+                        <p class="small text-muted mb-0">
+                            <strong>Why:</strong>
+                            @if (Model.Configuration == ConfigurationType.Hybrid)
+                            {
+                                <span>during a brownout your essential appliances draw about @Model.EssentialLoadW.ToString("N0") W.
+                                Keeping them on for @Model.BackupHours.ToString("0.##") hours</span>
+                            }
+                            else
+                            {
+                                <span>the battery must cover the electricity you use after dark for
+                                @Model.DaysOfAutonomy.ToString("0.##") day(s) without sun. That</span>
+                            }
+                            needs at least @Model.BatteryKwh.ToString("0.0") kWh
+                            (@Model.BatteryAh.ToString("N0") Ah at @Model.SystemVoltage.ToString("0") V), because only
+                            @Model.DepthOfDischarge.ToString("P0") of a @Model.BatteryChemistry battery is used, to make
+                            it last, and some energy is lost when charging and converting.
+                        </p>
+                    }
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="border rounded p-3 h-100 bg-light">
+                    <h3 class="h6 text-uppercase text-muted mb-2">Inverter</h3>
+                    @if (Model.InverterLabel == null)
+                    {
+                        <p class="small text-muted mb-0">No suitable inverter in the catalog; see the note above.</p>
+                    }
+                    else
+                    {
+                        <p class="fs-5 fw-semibold mb-1">1 &times; @Model.InverterLabel</p>
+                        <p class="small mb-2">@Model.InverterRatingKw.ToString("0.0") kW</p>
+                        <p class="small text-muted mb-0">
+                            <strong>Why:</strong> the inverter turns solar and battery power into the electricity your outlets
+                            use. It needs at least @Model.InverterW.ToString("N0") W: enough for your busiest moment with a
+                            @Model.InverterSafetyMargin.ToString("0.##")&times; safety margin, and for the
+                            @if (Model.LargestMotorW > 0)
+                            {
+                                <span>start-up surge of your largest motor appliance (@Model.LargestMotorW.ToString("N0") W running,
+                                about @Model.SurgeFactor.ToString("0.##")&times; that to start)</span>
+                            }
+                            else
+                            {
+                                <span>start-up surge of any motor appliance (you have none)</span>
+                            }.
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
