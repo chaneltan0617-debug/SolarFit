@@ -20,15 +20,18 @@ namespace SolarFit.Controllers
         private readonly SolarFitContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly AssessmentAccessService _access;
+        private readonly ParameterService _parameters;
 
         public AssessmentController(
             SolarFitContext context,
             UserManager<ApplicationUser> userManager,
-            AssessmentAccessService access)
+            AssessmentAccessService access,
+            ParameterService parameters)
         {
             _context = context;
             _userManager = userManager;
             _access = access;
+            _parameters = parameters;
         }
 
         private string CurrentUserId => _userManager.GetUserId(User)!;
@@ -58,7 +61,9 @@ namespace SolarFit.Controllers
                 {
                     Id = a.Id,
                     Name = a.Name,
-                    ConfigurationType = a.ConfigurationType,
+                    HasGridConnection = a.HasGridConnection,
+                    UtilityName = a.UtilityName,
+                    ChosenSetup = a.ConfigurationType,
                     Status = a.Status,
                     CreatedAt = a.CreatedAt,
                     ApplianceCount = a.Appliances.Count,
@@ -86,8 +91,6 @@ namespace SolarFit.Controllers
 
             var assessment = await _context.Assessments
                 .Include(a => a.User)
-                .Include(a => a.SelectedPanel)
-                .Include(a => a.SelectedBattery)
                 .Include(a => a.Appliances)
                 .Include(a => a.Shares).ThenInclude(s => s.Installer)
                 .AsSplitQuery() // one SQL query per list instead of one joined query that multiplies rows
@@ -99,13 +102,13 @@ namespace SolarFit.Controllers
             {
                 Id = assessment.Id,
                 Name = assessment.Name,
-                ConfigurationType = assessment.ConfigurationType,
                 Status = assessment.Status,
                 CreatedAt = assessment.CreatedAt,
+                HasGridConnection = assessment.HasGridConnection,
                 UtilityName = assessment.UtilityName,
-                PanelLabel = assessment.SelectedPanel == null ? "(none)" : ComponentLabel(assessment.SelectedPanel),
-                BatteryLabel = assessment.SelectedBattery == null ? null : ComponentLabel(assessment.SelectedBattery),
+                BrownoutFrequency = assessment.BrownoutFrequency,
                 BackupHours = assessment.BackupHours,
+                ChosenSetup = assessment.ConfigurationType,
                 OwnerName = assessment.User?.FullName ?? string.Empty,
                 IsOwner = isOwner,
                 Appliances = assessment.Appliances
@@ -148,7 +151,7 @@ namespace SolarFit.Controllers
         public async Task<IActionResult> Create()
         {
             var model = new AssessmentFormViewModel();
-            await FillOptionsAsync(model, null);
+            await FillOptionsAsync(model);
             return View(model);
         }
 
@@ -158,10 +161,10 @@ namespace SolarFit.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(AssessmentFormViewModel model)
         {
-            await ValidateChoicesAsync(model, null);
+            await ValidateUtilityAsync(model);
             if (!ModelState.IsValid)
             {
-                await FillOptionsAsync(model, null);
+                await FillOptionsAsync(model);
                 return View(model);
             }
 
@@ -172,12 +175,12 @@ namespace SolarFit.Controllers
                 CreatedAt = DateTime.Now,
                 Status = AssessmentStatus.Draft
             };
-            ApplyForm(assessment, model);
+            await ApplyFormAsync(assessment, model);
 
             _context.Assessments.Add(assessment);
             await _context.SaveChangesAsync();
 
-            TempData["AssessmentMessage"] = "Assessment created. Now add your appliances.";
+            TempData["AssessmentMessage"] = "Saved. Now list the appliances you use at this place.";
             return RedirectToAction(nameof(Details), new { id = assessment.Id });
         }
 
@@ -196,13 +199,11 @@ namespace SolarFit.Controllers
             {
                 Id = assessment.Id,
                 Name = assessment.Name,
-                ConfigurationType = assessment.ConfigurationType,
-                BackupHours = assessment.BackupHours,
+                NoGridConnection = !assessment.HasGridConnection,
                 UtilityName = assessment.UtilityName,
-                SelectedPanelId = assessment.SelectedPanelId,
-                SelectedBatteryId = assessment.SelectedBatteryId
+                BrownoutFrequency = assessment.BrownoutFrequency
             };
-            await FillOptionsAsync(model, assessment);
+            await FillOptionsAsync(model);
             return View(model);
         }
 
@@ -226,18 +227,16 @@ namespace SolarFit.Controllers
                 return NotFound();
             }
 
-            await ValidateChoicesAsync(model, assessment);
+            await ValidateUtilityAsync(model);
             if (!ModelState.IsValid)
             {
-                await FillOptionsAsync(model, assessment);
+                await FillOptionsAsync(model);
                 return View(model);
             }
 
-            var before = (assessment.ConfigurationType, assessment.BackupHours, assessment.UtilityName,
-                assessment.SelectedPanelId, assessment.SelectedBatteryId);
-            ApplyForm(assessment, model);
-            var after = (assessment.ConfigurationType, assessment.BackupHours, assessment.UtilityName,
-                assessment.SelectedPanelId, assessment.SelectedBatteryId);
+            var before = (assessment.HasGridConnection, assessment.UtilityName, assessment.BackupHours);
+            await ApplyFormAsync(assessment, model);
+            var after = (assessment.HasGridConnection, assessment.UtilityName, assessment.BackupHours);
 
             // Renaming alone doesn't affect the numbers; anything else does.
             if (before != after)
@@ -247,7 +246,7 @@ namespace SolarFit.Controllers
 
             await _context.SaveChangesAsync();
 
-            TempData["AssessmentMessage"] = "Assessment updated.";
+            TempData["AssessmentMessage"] = "Changes saved.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -263,7 +262,8 @@ namespace SolarFit.Controllers
                 {
                     Id = a.Id,
                     Name = a.Name,
-                    ConfigurationType = a.ConfigurationType,
+                    HasGridConnection = a.HasGridConnection,
+                    UtilityName = a.UtilityName,
                     Status = a.Status,
                     CreatedAt = a.CreatedAt,
                     ApplianceCount = a.Appliances.Count,
@@ -366,55 +366,43 @@ namespace SolarFit.Controllers
             return RedirectToAction(nameof(Details), new { id });
         }
 
-        // Copies the owner's form input onto the entity.
-        private static void ApplyForm(Assessment assessment, AssessmentFormViewModel model)
+        // Copies the owner's answers onto the entity.
+        private async Task ApplyFormAsync(Assessment assessment, AssessmentFormViewModel model)
         {
-            assessment.Name = model.Name.Trim();
-            assessment.ConfigurationType = model.ConfigurationType;
-            assessment.UtilityName = model.UtilityName;
-            assessment.SelectedPanelId = model.SelectedPanelId;
+            var hadGrid = assessment.HasGridConnection;
 
-            // A grid-tied system has no battery, and only hybrid uses backup hours.
-            assessment.SelectedBatteryId = model.ConfigurationType == ConfigurationType.GridTied
-                ? null
-                : model.SelectedBatteryId;
-            assessment.BackupHours = model.ConfigurationType == ConfigurationType.Hybrid
-                ? model.BackupHours
-                : 0;
+            assessment.Name = model.Name.Trim();
+            assessment.HasGridConnection = !model.NoGridConnection;
+            assessment.UtilityName = assessment.HasGridConnection ? model.UtilityName : null;
+            assessment.BrownoutFrequency = assessment.HasGridConnection ? model.BrownoutFrequency : null;
+
+            // The answer is turned into hours using the administrator's parameters.
+            assessment.BackupHours = await _parameters.GetBackupHoursAsync(assessment.BrownoutFrequency);
+
+            // Without a grid connection only off-grid applies. Otherwise the owner chooses a setup
+            // after seeing the comparison, so a change of connection clears an earlier choice.
+            if (!assessment.HasGridConnection)
+            {
+                assessment.ConfigurationType = ConfigurationType.OffGrid;
+            }
+            else if (!hadGrid)
+            {
+                assessment.ConfigurationType = null;
+            }
         }
 
-        // Checks the dropdown values against the database: a posted form can't be trusted to
-        // contain only the choices we offered. An item already chosen on this assessment stays
-        // valid even if the administrator has since deactivated it.
-        private async Task ValidateChoicesAsync(AssessmentFormViewModel model, Assessment? existing)
+        // The posted provider must be one we offered; a form can't be trusted to contain only
+        // the dropdown's choices.
+        private async Task ValidateUtilityAsync(AssessmentFormViewModel model)
         {
-            if (!string.IsNullOrEmpty(model.UtilityName) &&
+            if (!model.NoGridConnection && !string.IsNullOrEmpty(model.UtilityName) &&
                 !await _context.ElectricityRates.AnyAsync(r => r.UtilityName == model.UtilityName))
             {
-                ModelState.AddModelError(nameof(model.UtilityName), "Choose a utility from the list.");
-            }
-
-            if (model.SelectedPanelId != null &&
-                !await IsChoosableAsync(model.SelectedPanelId.Value, ComponentType.Panel, existing?.SelectedPanelId))
-            {
-                ModelState.AddModelError(nameof(model.SelectedPanelId), "Choose a panel from the list.");
-            }
-
-            if (model.ConfigurationType != ConfigurationType.GridTied && model.SelectedBatteryId != null &&
-                !await IsChoosableAsync(model.SelectedBatteryId.Value, ComponentType.Battery, existing?.SelectedBatteryId))
-            {
-                ModelState.AddModelError(nameof(model.SelectedBatteryId), "Choose a battery from the list.");
+                ModelState.AddModelError(nameof(model.UtilityName), "Choose a provider from the list.");
             }
         }
 
-        private async Task<bool> IsChoosableAsync(int componentId, ComponentType type, int? currentId)
-        {
-            return await _context.Components.AnyAsync(c =>
-                c.Id == componentId && c.Type == type && (c.IsActive || c.Id == currentId));
-        }
-
-        // Fills the three dropdowns: utilities, active panels, and active batteries.
-        private async Task FillOptionsAsync(AssessmentFormViewModel model, Assessment? existing)
+        private async Task FillOptionsAsync(AssessmentFormViewModel model)
         {
             model.UtilityOptions = await _context.ElectricityRates
                 .Select(r => r.UtilityName)
@@ -422,30 +410,6 @@ namespace SolarFit.Controllers
                 .OrderBy(n => n)
                 .Select(n => new SelectListItem(n, n))
                 .ToListAsync();
-
-            var currentPanelId = existing?.SelectedPanelId;
-            var currentBatteryId = existing?.SelectedBatteryId;
-            var components = await _context.Components
-                .Where(c => c.Type != ComponentType.Inverter && (c.IsActive || c.Id == currentPanelId || c.Id == currentBatteryId))
-                .OrderBy(c => c.Brand).ThenBy(c => c.Model)
-                .AsNoTracking()
-                .ToListAsync();
-
-            model.PanelOptions = components
-                .Where(c => c.Type == ComponentType.Panel)
-                .Select(c => new SelectListItem(ComponentLabel(c), c.Id.ToString()))
-                .ToList();
-            model.BatteryOptions = components
-                .Where(c => c.Type == ComponentType.Battery)
-                .Select(c => new SelectListItem(ComponentLabel(c), c.Id.ToString()))
-                .ToList();
-        }
-
-        // e.g. "Jinko Solar Tiger Neo 580 Wp (580 Wp, ₱7,500)" or "... (LiFePO4, 4,800 Wh, ₱68,000)"
-        private static string ComponentLabel(Component c)
-        {
-            var chemistry = c.Chemistry == null ? string.Empty : c.Chemistry.Value.GetDisplayName() + ", ";
-            return $"{c.Brand} {c.Model} ({chemistry}{c.RatingValue:N0} {c.RatingUnit}, {c.UnitPrice:C0})";
         }
     }
 }

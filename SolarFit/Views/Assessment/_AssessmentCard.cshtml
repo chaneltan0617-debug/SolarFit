@@ -8,8 +8,12 @@
                 <partial name="_StatusBadge" model="Model.Status" />
             </div>
             <p class="card-text small text-muted mb-3">
-                @Model.ConfigurationType.GetDisplayName()
+                @(Model.HasGridConnection ? Model.UtilityName : "No electricity connection")
                 &middot; @Model.ApplianceCount @(Model.ApplianceCount == 1 ? "appliance" : "appliances")
+                @if (Model.ChosenSetup != null)
+                {
+                    <br /><span>Setup: @Model.ChosenSetup.Value.GetDisplayName()</span>
+                }
                 <br />Created @Model.CreatedAt.ToString("MMM d, yyyy")
                 @if (Model.OwnerName != null)
                 {

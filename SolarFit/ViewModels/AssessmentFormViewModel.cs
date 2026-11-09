@@ -5,54 +5,32 @@ using SolarFit.Models;
 
 namespace SolarFit.ViewModels
 {
-    // The Create/Edit form. Only the fields the owner may type are here; UserId, CreatedAt,
-    // and Status are set by the controller.
-    public class AssessmentFormViewModel : IValidatableObject
+    // The Create/Edit form. It asks only what an owner knows about their place; the setup
+    // (grid-tied / off-grid / hybrid) and the components are worked out by SolarFit.
+    public class AssessmentFormViewModel
     {
         public int Id { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Give this place a name, e.g. \"Our house\".")]
         [StringLength(100)]
-        [Display(Name = "Assessment Name")]
+        [Display(Name = "What should we call this place?")]
         public string Name { get; set; } = string.Empty;
 
-        [Display(Name = "Configuration")]
-        public ConfigurationType ConfigurationType { get; set; }
+        [Display(Name = "We have no electricity connection")]
+        public bool NoGridConnection { get; set; }
 
-        [Range(0, 72, ErrorMessage = "Backup hours must be between 0 and 72.")]
-        [Display(Name = "Backup Hours")]
-        public double BackupHours { get; set; }
+        // The provider and brownout questions only apply to a place with a grid connection.
+        [RequiredUnless(nameof(NoGridConnection),
+            ErrorMessage = "Choose your electricity provider, or tick \"We have no electricity connection\".")]
+        [Display(Name = "Who provides your electricity?")]
+        public string? UtilityName { get; set; }
 
-        [Required(ErrorMessage = "Choose your electric utility.")]
-        [Display(Name = "Electric Utility")]
-        public string UtilityName { get; set; } = string.Empty;
-
-        [Required(ErrorMessage = "Choose a panel model.")]
-        [Display(Name = "Panel Model")]
-        public int? SelectedPanelId { get; set; }
-
-        [Display(Name = "Battery Model")]
-        public int? SelectedBatteryId { get; set; }
+        [RequiredUnless(nameof(NoGridConnection), ErrorMessage = "Tell us how often brownouts affect you.")]
+        [Display(Name = "How often do brownouts affect you?")]
+        public BrownoutFrequency? BrownoutFrequency { get; set; }
 
         // Dropdown choices, filled by the controller (not posted back by the form).
         [ValidateNever]
         public List<SelectListItem> UtilityOptions { get; set; } = new();
-
-        [ValidateNever]
-        public List<SelectListItem> PanelOptions { get; set; } = new();
-
-        [ValidateNever]
-        public List<SelectListItem> BatteryOptions { get; set; } = new();
-
-        // Rule that involves two fields, so it can't be a single attribute.
-        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-        {
-            if (ConfigurationType != ConfigurationType.GridTied && SelectedBatteryId == null)
-            {
-                yield return new ValidationResult(
-                    "Choose a battery model for off-grid and hybrid systems.",
-                    new[] { nameof(SelectedBatteryId) });
-            }
-        }
     }
 }

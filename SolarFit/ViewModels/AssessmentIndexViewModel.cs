@@ -15,7 +15,9 @@ namespace SolarFit.ViewModels
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
-        public ConfigurationType ConfigurationType { get; set; }
+        public bool HasGridConnection { get; set; }
+        public string? UtilityName { get; set; }
+        public ConfigurationType? ChosenSetup { get; set; }
         public AssessmentStatus Status { get; set; }
         public DateTime CreatedAt { get; set; }
         public int ApplianceCount { get; set; }

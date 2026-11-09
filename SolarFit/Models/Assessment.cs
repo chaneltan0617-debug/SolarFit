@@ -2,8 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace SolarFit.Models
 {
-    // One owner's solar sizing case: the load profile (appliances), the configuration
-    // being sized, and the components chosen from the catalog.
+    // One owner's solar sizing case. The owner describes the place in everyday terms
+    // (electricity provider, brownouts, appliances); SolarFit makes the technical choices.
     public class Assessment
     {
         public int Id { get; set; }
@@ -22,27 +22,36 @@ namespace SolarFit.Models
         [Display(Name = "Created")]
         public DateTime CreatedAt { get; set; }
 
-        [Display(Name = "Configuration")]
-        public ConfigurationType ConfigurationType { get; set; }
+        // False for a place with no utility connection: only an off-grid system applies.
+        [Display(Name = "Grid Connection")]
+        public bool HasGridConnection { get; set; } = true;
 
-        // Hours of battery backup wanted for critical loads during an outage (Hybrid).
-        [Range(0, 72)]
+        // Matches ElectricityRate.UtilityName; null when there is no grid connection.
+        [StringLength(100)]
+        [Display(Name = "Electricity Provider")]
+        public string? UtilityName { get; set; }
+
+        // Null when there is no grid connection (there are no brownouts to back up).
+        [Display(Name = "Brownouts")]
+        public BrownoutFrequency? BrownoutFrequency { get; set; }
+
+        // Hours the battery should keep essential appliances running in a brownout. Set from the
+        // owner's brownout answer and the BackupHours* parameters when the assessment is saved.
         [Display(Name = "Backup Hours")]
         public double BackupHours { get; set; }
 
+        // The setup the owner picks after SolarFit compares grid-tied, off-grid, and hybrid.
+        // Null until then; off-grid automatically when there is no grid connection.
+        [Display(Name = "Chosen Setup")]
+        public ConfigurationType? ConfigurationType { get; set; }
+
         public AssessmentStatus Status { get; set; } = AssessmentStatus.Draft;
 
-        // Matches ElectricityRate.UtilityName; the latest rate for this utility is used.
-        [Required]
-        [StringLength(100)]
-        [Display(Name = "Electric Utility")]
-        public string UtilityName { get; set; } = string.Empty;
-
+        // Optional overrides from the results page. Null means SolarFit picks the component.
         [Display(Name = "Panel Model")]
         public int? SelectedPanelId { get; set; }
         public Component? SelectedPanel { get; set; }
 
-        // Not used for grid-tied systems.
         [Display(Name = "Battery Model")]
         public int? SelectedBatteryId { get; set; }
         public Component? SelectedBattery { get; set; }

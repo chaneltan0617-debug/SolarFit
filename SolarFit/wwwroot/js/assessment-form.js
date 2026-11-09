@@ -1,17 +1,17 @@
-// Assessment Create/Edit: show the battery field only for off-grid and hybrid, and backup hours
-// only for hybrid. Elements carry data-show-for="OffGrid Hybrid" listing where they apply.
+// Assessment Create/Edit: when "We have no electricity connection" is ticked, hide the
+// provider and brownout questions (elements marked data-grid-only), since they don't apply.
 (function () {
-    const select = document.getElementById('ConfigurationType');
-    if (!select) {
+    const noGrid = document.getElementById('NoGridConnection');
+    if (!noGrid) {
         return;
     }
 
     function update() {
-        document.querySelectorAll('[data-show-for]').forEach((element) => {
-            element.hidden = !element.dataset.showFor.split(' ').includes(select.value);
+        document.querySelectorAll('[data-grid-only]').forEach((element) => {
+            element.hidden = noGrid.checked;
         });
     }
 
-    select.addEventListener('change', update);
+    noGrid.addEventListener('change', update);
     update();
 })();

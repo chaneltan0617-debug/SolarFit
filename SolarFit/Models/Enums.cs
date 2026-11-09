@@ -17,16 +17,31 @@ namespace SolarFit.Models
         Hybrid
     }
 
+    // Worded for owners: when the appliance is mostly switched on.
     public enum UsagePeriod
     {
-        [Display(Name = "Daytime")]
+        [Display(Name = "Mostly daytime")]
         Daytime,
 
-        [Display(Name = "Nighttime")]
+        [Display(Name = "Mostly at night")]
         Nighttime,
 
-        [Display(Name = "Continuous")]
+        [Display(Name = "Day and night")]
         Continuous
+    }
+
+    // The owner's answer to "How often do brownouts affect you?". Converted to backup hours
+    // with the BackupHoursSometimes / BackupHoursOften parameters, never a number in code.
+    public enum BrownoutFrequency
+    {
+        [Display(Name = "Rarely")]
+        Rarely,
+
+        [Display(Name = "Sometimes - a few hours")]
+        Sometimes,
+
+        [Display(Name = "Often - half a day or longer")]
+        Often
     }
 
     public enum AssessmentStatus

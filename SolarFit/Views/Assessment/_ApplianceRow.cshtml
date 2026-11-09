@@ -26,11 +26,11 @@
     <td>
         @if (Model.IsCritical)
         {
-            <span class="badge text-bg-info">critical</span>
+            <span class="badge text-bg-info" title="Kept running during brownouts">essential</span>
         }
         @if (Model.IsMotorLoad)
         {
-            <span class="badge text-bg-light border">motor</span>
+            <span class="badge text-bg-light border" title="Has a motor or compressor">motor</span>
         }
     </td>
     @if (Model.CanEdit)

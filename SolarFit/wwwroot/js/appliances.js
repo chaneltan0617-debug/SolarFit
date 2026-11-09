@@ -93,7 +93,10 @@
         field('Quantity').value = row.dataset.quantity;
         field('HoursPerDay').value = row.dataset.hours;
         field('UsagePeriod').value = row.dataset.period;
-        field('IsCritical').checked = row.dataset.critical === 'true';
+        const critical = field('IsCritical'); // absent when brownouts don't need backup
+        if (critical) {
+            critical.checked = row.dataset.critical === 'true';
+        }
         field('IsMotorLoad').checked = row.dataset.motor === 'true';
         title.textContent = `Edit "${row.dataset.name}"`;
         submitButton.textContent = 'Save changes';

@@ -316,13 +316,19 @@ namespace SolarFit.Data.Migrations
                     b.Property<double>("BackupHours")
                         .HasColumnType("float");
 
+                    b.Property<string>("BrownoutFrequency")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("ConfigurationType")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("HasGridConnection")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -346,7 +352,6 @@ namespace SolarFit.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("UtilityName")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 

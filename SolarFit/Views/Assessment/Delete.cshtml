@@ -16,8 +16,8 @@
         <dl class="row bg-white rounded shadow-sm p-3 mx-0">
             <dt class="col-sm-4">Assessment Name</dt>
             <dd class="col-sm-8 text-break">@Model.Name</dd>
-            <dt class="col-sm-4">Configuration</dt>
-            <dd class="col-sm-8">@Model.ConfigurationType.GetDisplayName()</dd>
+            <dt class="col-sm-4">Electricity</dt>
+            <dd class="col-sm-8">@(Model.HasGridConnection ? Model.UtilityName : "No electricity connection")</dd>
             <dt class="col-sm-4">Status</dt>
             <dd class="col-sm-8"><partial name="_StatusBadge" model="Model.Status" /></dd>
             <dt class="col-sm-4">Created</dt>

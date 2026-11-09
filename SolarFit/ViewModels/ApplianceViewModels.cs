@@ -14,23 +14,25 @@ namespace SolarFit.ViewModels
         public string Name { get; set; } = string.Empty;
 
         // May be left blank and filled in later; the assessment can't be computed until it is.
-        [Range(0.1, double.MaxValue, ErrorMessage = "Watts must be greater than 0.")]
+        [Range(0.1, double.MaxValue, ErrorMessage = "Power must be more than 0 watts.")]
+        [Display(Name = "Power (watts)")]
         public double? Watts { get; set; }
 
-        [Range(1, int.MaxValue, ErrorMessage = "Quantity must be at least 1.")]
+        [Range(1, int.MaxValue, ErrorMessage = "Enter at least 1.")]
+        [Display(Name = "How many")]
         public int Quantity { get; set; } = 1;
 
-        [Range(0, 24, ErrorMessage = "Hours per day must be between 0 and 24.")]
-        [Display(Name = "Hours per Day")]
+        [Range(0, 24, ErrorMessage = "A day has 24 hours; enter 0 to 24.")]
+        [Display(Name = "Hours used per day")]
         public double? HoursPerDay { get; set; }
 
-        [Display(Name = "Usage Period")]
+        [Display(Name = "When is it used?")]
         public UsagePeriod UsagePeriod { get; set; }
 
-        [Display(Name = "Critical load (keep running during outages)")]
+        [Display(Name = "Essential: keep it running during brownouts")]
         public bool IsCritical { get; set; }
 
-        [Display(Name = "Motor load (aircon, refrigerator, pump)")]
+        [Display(Name = "Has a motor or compressor (aircon, refrigerator, pump, washing machine)")]
         public bool IsMotorLoad { get; set; }
     }
 

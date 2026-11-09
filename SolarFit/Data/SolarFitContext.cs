@@ -35,6 +35,7 @@ namespace SolarFit.Data
             configurationBuilder.Properties<AssessmentStatus>().HaveConversion<string>().HaveMaxLength(20);
             configurationBuilder.Properties<ComponentType>().HaveConversion<string>().HaveMaxLength(20);
             configurationBuilder.Properties<BatteryChemistry>().HaveConversion<string>().HaveMaxLength(20);
+            configurationBuilder.Properties<BrownoutFrequency>().HaveConversion<string>().HaveMaxLength(20);
         }
 
         protected override void OnModelCreating(ModelBuilder builder)

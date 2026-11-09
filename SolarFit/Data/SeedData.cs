@@ -48,7 +48,11 @@ namespace SolarFit.Data
                 Param(ParameterKeys.BillDeviationThreshold, 20m, "%",
                     "Warn when computed monthly kWh differs from an entered bill by more than this percent." + Sample),
                 Param(ParameterKeys.SystemLifeYears, 25m, "years",
-                    "Number of years the financial projection covers." + Sample)
+                    "Number of years the financial projection covers." + Sample),
+                Param(ParameterKeys.BackupHoursSometimes, 4m, "h",
+                    "Battery backup for essential appliances when the owner says brownouts happen 'sometimes - a few hours'." + Sample),
+                Param(ParameterKeys.BackupHoursOften, 12m, "h",
+                    "Battery backup for essential appliances when the owner says brownouts happen 'often - half a day or longer'." + Sample)
             };
         }
 

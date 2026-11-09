@@ -1,17 +1,17 @@
 @model AssessmentFormViewModel
 @{
-    ViewData["Title"] = "Edit assessment";
+    ViewData["Title"] = "Edit details";
 }
 
 <div class="row justify-content-center">
-    <div class="col-lg-9">
+    <div class="col-lg-8">
         <h1 class="h3 mb-3">@ViewData["Title"]</h1>
         <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card border-0 shadow-sm">
             <input type="hidden" asp-for="Id" />
             <div class="card-body">
                 <partial name="_AssessmentFormFields" model="Model" />
                 <p class="small text-muted mt-3 mb-0">
-                    Changing anything other than the name means the assessment must be computed again.
+                    Changing anything other than the name means SolarFit has to size the system again.
                 </p>
             </div>
             <div class="card-footer bg-white d-flex flex-wrap gap-2">

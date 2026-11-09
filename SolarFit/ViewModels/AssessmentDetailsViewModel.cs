@@ -3,23 +3,26 @@ using SolarFit.Models;
 
 namespace SolarFit.ViewModels
 {
-    // The Details page: assessment summary, appliance table, and (for the owner) the
-    // appliance editor and sharing controls.
+    // The Details page: what the owner told us about the place, the appliance table, and
+    // (for the owner) the appliance editor and sharing controls.
     public class AssessmentDetailsViewModel
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
-        public ConfigurationType ConfigurationType { get; set; }
         public AssessmentStatus Status { get; set; }
         public DateTime CreatedAt { get; set; }
-        public string UtilityName { get; set; } = string.Empty;
-        public string PanelLabel { get; set; } = string.Empty;
-        public string? BatteryLabel { get; set; }
+        public bool HasGridConnection { get; set; }
+        public string? UtilityName { get; set; }
+        public BrownoutFrequency? BrownoutFrequency { get; set; }
         public double BackupHours { get; set; }
+        public ConfigurationType? ChosenSetup { get; set; }
         public string OwnerName { get; set; } = string.Empty;
 
         // True for the owner; false for an installer viewing a shared assessment.
         public bool IsOwner { get; set; }
+
+        // "Essential during brownouts" only matters when brownouts need battery backup.
+        public bool AsksAboutEssentials => BackupHours > 0;
 
         public List<ApplianceRowViewModel> Appliances { get; set; } = new();
         public ApplianceFormViewModel NewAppliance { get; set; } = new();
@@ -49,7 +52,8 @@ namespace SolarFit.ViewModels
     {
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
-        public ConfigurationType ConfigurationType { get; set; }
+        public bool HasGridConnection { get; set; }
+        public string? UtilityName { get; set; }
         public AssessmentStatus Status { get; set; }
         public DateTime CreatedAt { get; set; }
         public int ApplianceCount { get; set; }

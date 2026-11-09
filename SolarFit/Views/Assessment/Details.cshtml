@@ -42,7 +42,7 @@
     @if (Model.IsOwner)
     {
         <div class="d-flex flex-wrap gap-2">
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit settings</a>
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit details</a>
             <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
         </div>
     }
@@ -52,25 +52,58 @@
     <div class="col-lg-4">
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
-                <h2 class="h6 text-uppercase text-muted">System settings</h2>
+                <h2 class="h6 text-uppercase text-muted">About this place</h2>
                 <dl class="mb-0">
-                    <dt>Configuration</dt>
-                    <dd>@Model.ConfigurationType.GetDisplayName()</dd>
-                    <dt>Electric utility</dt>
-                    <dd>@Model.UtilityName</dd>
-                    <dt>Panel model</dt>
-                    <dd class="text-break">@Model.PanelLabel</dd>
-                    @if (Model.ConfigurationType != ConfigurationType.GridTied)
+                    <dt>Electricity</dt>
+                    <dd>@(Model.HasGridConnection ? Model.UtilityName : "No electricity connection")</dd>
+                    @if (Model.HasGridConnection && Model.BrownoutFrequency != null)
                     {
-                        <dt>Battery model</dt>
-                        <dd class="text-break">@(Model.BatteryLabel ?? "(none)")</dd>
+                        <dt>Brownouts</dt>
+                        <dd>
+                            @Model.BrownoutFrequency.Value.GetDisplayName()
+                            @if (Model.BackupHours > 0)
+                            {
+                                <div class="small text-muted">
+                                    SolarFit will plan for about @Model.BackupHours.ToString("0.##") hours of backup
+                                    for the appliances you mark as essential.
+                                </div>
+                            }
+                        </dd>
                     }
-                    @if (Model.ConfigurationType == ConfigurationType.Hybrid)
-                    {
-                        <dt>Backup hours</dt>
-                        <dd>@Model.BackupHours.ToString("0.##") h</dd>
-                    }
+                    <dt>Setup</dt>
+                    <dd class="mb-0">
+                        @if (Model.ChosenSetup != null)
+                        {
+                            @Model.ChosenSetup.Value.GetDisplayName()
+                        }
+                        else
+                        {
+                            <span class="text-muted">Not chosen yet - SolarFit will compare the options for you.</span>
+                        }
+                    </dd>
                 </dl>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body small">
+                <h2 class="h6 text-uppercase text-muted">What happens next</h2>
+                <ol class="ps-3 mb-0">
+                    <li>List the appliances you use here, and when you use them.</li>
+                    <li>
+                        @if (Model.HasGridConnection)
+                        {
+                            <span>SolarFit works out how much solar power you need, compares three setups (grid-tied with no battery,
+                            hybrid with battery backup, and off-grid), and picks suitable panels, batteries, and inverter for you.</span>
+                        }
+                        else
+                        {
+                            <span>SolarFit works out what an off-grid setup with batteries needs to run your appliances, and picks
+                            suitable panels, batteries, and inverter for you.</span>
+                        }
+                    </li>
+                    <li>You see the cost, savings, and payback of each, with every assumption explained, and choose.</li>
+                </ol>
             </div>
         </div>
 
@@ -124,10 +157,10 @@
                             <tr>
                                 <th>Appliance</th>
                                 <th class="text-end">Watts</th>
-                                <th class="text-end">Qty</th>
+                                <th class="text-end">How many</th>
                                 <th class="text-end">Hours/day</th>
-                                <th>Period</th>
-                                <th>Flags</th>
+                                <th>When</th>
+                                <th>Notes</th>
                                 @if (Model.IsOwner)
                                 {
                                     <th class="text-end"><span class="visually-hidden">Actions</span></th>
@@ -155,9 +188,9 @@
                     <h2 class="h6 text-uppercase text-muted" id="appliance-form-title">Add an appliance</h2>
 
                     <div class="mb-3">
-                        <label for="appliance-reference" class="form-label">Choose from the reference list (optional)</label>
+                        <label for="appliance-reference" class="form-label">Start typing the appliance (optional)</label>
                         <input id="appliance-reference" class="form-control" list="appliance-reference-list"
-                               placeholder="Type to search, e.g. fan, aircon, refrigerator" autocomplete="off" />
+                               placeholder="e.g. fan, aircon, refrigerator, rice cooker" autocomplete="off" />
                         <datalist id="appliance-reference-list">
                             @foreach (var reference in Model.References)
                             {
@@ -167,7 +200,7 @@
                                         data-motor="@(reference.IsMotorLoad ? "true" : "false")"></option>
                             }
                         </datalist>
-                        <div class="form-text">Picking one fills in its name, typical watts, and motor flag. You can change them.</div>
+                        <div class="form-text">Picking one fills in a typical power rating for you. You can change it.</div>
                     </div>
 
                     <form id="appliance-form" asp-controller="Appliance" asp-action="Add" asp-route-assessmentId="@Model.Id" method="post" novalidate>
@@ -183,6 +216,10 @@
                                 <input asp-for="NewAppliance.Watts" type="number" step="any" class="form-control" />
                                 <span asp-validation-for="NewAppliance.Watts" class="text-danger small"></span>
                             </div>
+                            <div class="col-12 form-text mt-1">
+                                Not sure of the watts? Look for a number followed by "W" on the label or the back of the
+                                appliance, or leave it blank for now and fill it in later.
+                            </div>
                             <div class="col-6 col-md-3">
                                 <label asp-for="NewAppliance.Quantity" class="form-label"></label>
                                 <input asp-for="NewAppliance.Quantity" type="number" class="form-control" />
@@ -197,21 +234,27 @@
                                 <label asp-for="NewAppliance.UsagePeriod" class="form-label"></label>
                                 <select asp-for="NewAppliance.UsagePeriod" asp-items="usagePeriods" class="form-select"></select>
                             </div>
-                            <div class="col-md-6 d-flex flex-column justify-content-end gap-1">
-                                <div class="form-check">
-                                    <input asp-for="NewAppliance.IsCritical" class="form-check-input" />
-                                    <label asp-for="NewAppliance.IsCritical" class="form-check-label"></label>
-                                </div>
+                            <div class="col-12 d-flex flex-column gap-1">
+                                @* Only asked when the owner said brownouts affect them. *@
+                                @if (Model.AsksAboutEssentials)
+                                {
+                                    <div class="form-check">
+                                        <input asp-for="NewAppliance.IsCritical" class="form-check-input" />
+                                        <label asp-for="NewAppliance.IsCritical" class="form-check-label"></label>
+                                        <div class="form-text mt-0">e.g. lights, fans, refrigerator, Wi-Fi. The battery is sized to keep these on.</div>
+                                    </div>
+                                }
                                 <div class="form-check">
                                     <input asp-for="NewAppliance.IsMotorLoad" class="form-check-input" />
                                     <label asp-for="NewAppliance.IsMotorLoad" class="form-check-label"></label>
+                                    <div class="form-text mt-0">These need a burst of extra power to start, which the inverter must handle.</div>
                                 </div>
                             </div>
                         </div>
                         <p class="small text-muted mt-3 mb-2">
-                            Daytime: used mostly while the sun is up. Nighttime: used mostly after dark.
-                            Continuous: runs day and night (e.g. refrigerator). Watts and hours may be left blank
-                            and filled in later, but every appliance needs both before the system can be sized.
+                            "Mostly daytime" means it's on while the sun is up; "mostly at night" means after dark;
+                            "day and night" means it stays on (e.g. refrigerator, Wi-Fi). Every appliance needs its
+                            watts and hours before SolarFit can size the system.
                         </p>
                         <div class="d-flex flex-wrap gap-2">
                             <button type="submit" id="appliance-submit" class="btn btn-primary">Add appliance</button>
