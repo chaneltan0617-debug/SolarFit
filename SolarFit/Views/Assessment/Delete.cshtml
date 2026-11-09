@@ -1,0 +1,34 @@
+@model AssessmentDeleteViewModel
+@{
+    ViewData["Title"] = "Delete assessment";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+
+        <div class="alert alert-danger">
+            <strong>This cannot be undone.</strong> The assessment and its @Model.ApplianceCount
+            @(Model.ApplianceCount == 1 ? "appliance" : "appliances"), any results, and any installer
+            access (@Model.ShareCount @(Model.ShareCount == 1 ? "installer" : "installers")) will be permanently removed.
+        </div>
+
+        <dl class="row bg-white rounded shadow-sm p-3 mx-0">
+            <dt class="col-sm-4">Assessment Name</dt>
+            <dd class="col-sm-8 text-break">@Model.Name</dd>
+            <dt class="col-sm-4">Configuration</dt>
+            <dd class="col-sm-8">@Model.ConfigurationType.GetDisplayName()</dd>
+            <dt class="col-sm-4">Status</dt>
+            <dd class="col-sm-8"><partial name="_StatusBadge" model="Model.Status" /></dd>
+            <dt class="col-sm-4">Created</dt>
+            <dd class="col-sm-8 mb-0">@Model.CreatedAt.ToString("MMM d, yyyy h:mm tt")</dd>
+        </dl>
+
+        @* The POST carries only the ID; the controller re-checks ownership before deleting. *@
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" class="d-flex flex-wrap gap-2">
+            <input type="hidden" asp-for="Id" />
+            <button type="submit" class="btn btn-danger">Confirm Delete</button>
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>

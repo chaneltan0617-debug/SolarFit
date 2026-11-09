@@ -1,0 +1,43 @@
+@using System.Globalization
+@model ApplianceRowViewModel
+@* One appliance in the table. Rendered by Details for the initial page, and returned on its
+   own by ApplianceController after an AJAX add or edit. The data-* attributes carry the raw
+   values (invariant culture) that appliances.js copies into the form when Edit is clicked. *@
+<tr data-name="@Model.Name"
+    data-watts="@Model.Watts?.ToString(CultureInfo.InvariantCulture)"
+    data-quantity="@Model.Quantity"
+    data-hours="@Model.HoursPerDay?.ToString(CultureInfo.InvariantCulture)"
+    data-period="@Model.UsagePeriod"
+    data-critical="@(Model.IsCritical ? "true" : "false")"
+    data-motor="@(Model.IsMotorLoad ? "true" : "false")"
+    data-edit-url="@Url.Action("Edit", "Appliance", new { assessmentId = Model.AssessmentId, id = Model.Id })"
+    data-remove-url="@Url.Action("Remove", "Appliance", new { assessmentId = Model.AssessmentId, id = Model.Id })">
+    <td class="text-break">
+        @Model.Name
+        @if (Model.IsIncomplete)
+        {
+            <span class="badge text-bg-warning ms-1" title="Watts and hours per day are needed before computing">incomplete</span>
+        }
+    </td>
+    <td class="text-end">@(Model.Watts?.ToString("#,0.##") ?? "-")</td>
+    <td class="text-end">@Model.Quantity</td>
+    <td class="text-end">@(Model.HoursPerDay?.ToString("0.##") ?? "-")</td>
+    <td>@Model.UsagePeriod.GetDisplayName()</td>
+    <td>
+        @if (Model.IsCritical)
+        {
+            <span class="badge text-bg-info">critical</span>
+        }
+        @if (Model.IsMotorLoad)
+        {
+            <span class="badge text-bg-light border">motor</span>
+        }
+    </td>
+    @if (Model.CanEdit)
+    {
+        <td class="text-end text-nowrap">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-action="edit">Edit</button>
+            <button type="button" class="btn btn-sm btn-outline-danger" data-action="remove">Remove</button>
+        </td>
+    }
+</tr>

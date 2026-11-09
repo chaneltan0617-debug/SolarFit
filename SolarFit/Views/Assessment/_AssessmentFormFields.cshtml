@@ -1,0 +1,60 @@
+@model AssessmentFormViewModel
+@* The fields shared by Create and Edit. Battery and backup hours are shown only for the
+   configurations that use them (assessment-form.js); hidden fields are skipped by client-side
+   validation, and the server re-checks everything anyway. *@
+@{
+    var configurations = Enum.GetValues<ConfigurationType>()
+        .Select(c => new SelectListItem(c.GetDisplayName(), c.ToString()));
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+<div class="row g-3">
+    <div class="col-12">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" placeholder="e.g. Our house in Quezon City" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="ConfigurationType" class="form-label"></label>
+        <select asp-for="ConfigurationType" asp-items="configurations" class="form-select"></select>
+        <div class="form-text">
+            Grid-tied: no battery, surplus is exported. Off-grid: battery, no utility connection.
+            Hybrid: grid connection plus battery backup.
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="UtilityName" class="form-label"></label>
+        <select asp-for="UtilityName" asp-items="Model.UtilityOptions" class="form-select">
+            <option value="">-- Choose your utility --</option>
+        </select>
+        <div class="form-text">Its rates are used to value the electricity your system saves.</div>
+        <span asp-validation-for="UtilityName" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="SelectedPanelId" class="form-label"></label>
+        <select asp-for="SelectedPanelId" asp-items="Model.PanelOptions" class="form-select">
+            <option value="">-- Choose a panel --</option>
+        </select>
+        <span asp-validation-for="SelectedPanelId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6" data-show-for="OffGrid Hybrid">
+        <label asp-for="SelectedBatteryId" class="form-label"></label>
+        <select asp-for="SelectedBatteryId" asp-items="Model.BatteryOptions" class="form-select">
+            <option value="">-- Choose a battery --</option>
+        </select>
+        <div class="form-text">The battery's chemistry decides the depth of discharge used in sizing.</div>
+        <span asp-validation-for="SelectedBatteryId" class="text-danger"></span>
+    </div>
+
+    <div class="col-md-6" data-show-for="Hybrid">
+        <label asp-for="BackupHours" class="form-label"></label>
+        <input asp-for="BackupHours" type="number" step="any" class="form-control" />
+        <div class="form-text">How long your critical loads should keep running during a power outage.</div>
+        <span asp-validation-for="BackupHours" class="text-danger"></span>
+    </div>
+</div>

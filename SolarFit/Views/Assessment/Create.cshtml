@@ -1,0 +1,24 @@
+@model AssessmentFormViewModel
+@{
+    ViewData["Title"] = "New assessment";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <h1 class="h3 mb-3">@ViewData["Title"]</h1>
+        <form asp-action="Create" method="post" class="card border-0 shadow-sm">
+            <div class="card-body">
+                <partial name="_AssessmentFormFields" model="Model" />
+            </div>
+            <div class="card-footer bg-white d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">Create assessment</button>
+                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/assessment-form.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,11 @@
+@model AssessmentStatus
+@* Coloured badge for an assessment's status, used on the list and details pages. *@
+@{
+    var css = Model switch
+    {
+        AssessmentStatus.Computed => "text-bg-success",
+        AssessmentStatus.Outdated => "text-bg-warning",
+        _ => "text-bg-secondary"
+    };
+}
+<span class="badge @css">@Model.GetDisplayName()</span>

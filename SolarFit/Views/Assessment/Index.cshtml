@@ -1,0 +1,61 @@
+@model AssessmentIndexViewModel
+@{
+    ViewData["Title"] = Model.IsInstallerView ? "Shared with me" : "My assessments";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">@ViewData["Title"]</h1>
+    @if (!Model.IsInstallerView)
+    {
+        <a asp-action="Create" class="btn btn-primary">New assessment</a>
+    }
+</div>
+
+@if (TempData["AssessmentMessage"] is string message)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @message
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@* GET form: the search text travels in the URL (?search=...) and binds to Index(string? search). *@
+<form asp-action="Index" method="get" class="row g-2 mb-4" role="search">
+    <div class="col-12 col-sm">
+        <input type="search" name="search" value="@Model.Search" class="form-control"
+               placeholder="Search by assessment name" aria-label="Search assessments" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-secondary">Search</button>
+    </div>
+    <div class="col-auto">
+        <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+@if (!Model.Assessments.Any())
+{
+    <div class="text-muted py-4">
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
+        {
+            <p class="mb-0">No assessments match "@Model.Search".</p>
+        }
+        else if (Model.IsInstallerView)
+        {
+            <p class="mb-0">No owner has shared an assessment with you yet.</p>
+        }
+        else
+        {
+            <p class="mb-0">You have no assessments yet. Click <strong>New assessment</strong> to start.</p>
+        }
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var card in Model.Assessments)
+        {
+            <partial name="_AssessmentCard" model="card" />
+        }
+    </div>
+}

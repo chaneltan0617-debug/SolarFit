@@ -1,5 +1,7 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.UI.Services;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using SolarFit.Data;
 using SolarFit.Models;
@@ -31,6 +33,7 @@ builder.Services.Configure<SecurityStampValidatorOptions>(options =>
     options.ValidationInterval = TimeSpan.FromMinutes(1));
 
 builder.Services.AddTransient<IEmailSender, DevFolderEmailSender>();
+builder.Services.AddScoped<AssessmentAccessService>();
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddControllersWithViews();
@@ -52,6 +55,17 @@ else
 }
 
 app.UseHttpsRedirection();
+
+// English (Philippines) for every request: amounts show as ₱7,500 and decimal input uses a
+// dot, regardless of the server's Windows region settings.
+var philippineCulture = new CultureInfo("en-PH");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(philippineCulture),
+    SupportedCultures = new[] { philippineCulture },
+    SupportedUICultures = new[] { philippineCulture }
+});
+
 app.UseRouting();
 
 app.UseAuthentication();
