@@ -38,6 +38,7 @@ builder.Services.AddScoped<ParameterService>();
 builder.Services.AddScoped<ISizingService, SizingService>();
 builder.Services.AddScoped<IFinancialService, FinancialService>();
 builder.Services.AddScoped<SizingRunService>();
+builder.Services.AddScoped<SamplePreviewService>();
 
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddControllersWithViews();

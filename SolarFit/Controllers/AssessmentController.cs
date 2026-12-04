@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -45,10 +46,7 @@ namespace SolarFit.Controllers
             var isInstaller = User.IsInRole(AppRoles.Installer);
 
             // Build the query step by step; nothing runs on the database until ToListAsync.
-            var assessments = _context.Assessments.AsQueryable();
-            assessments = isInstaller
-                ? assessments.Where(a => a.Shares.Any(s => s.InstallerId == userId))
-                : assessments.Where(a => a.UserId == userId);
+            var assessments = _access.ListFor(userId, isInstaller);
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -57,19 +55,8 @@ namespace SolarFit.Controllers
             }
 
             var cards = await assessments
-                .OrderByDescending(a => a.CreatedAt)
-                .Select(a => new AssessmentCardViewModel
-                {
-                    Id = a.Id,
-                    Name = a.Name,
-                    HasGridConnection = a.HasGridConnection,
-                    UtilityName = a.UtilityName,
-                    ChosenSetup = a.ConfigurationType,
-                    Status = a.Status,
-                    CreatedAt = a.CreatedAt,
-                    ApplianceCount = a.Appliances.Count,
-                    OwnerName = isInstaller ? a.User!.FullName : null
-                })
+                .OrderByDescending(a => a.UpdatedAt)
+                .Select(ToCard(isInstaller))
                 .ToListAsync();
 
             return View(new AssessmentIndexViewModel
@@ -78,6 +65,24 @@ namespace SolarFit.Controllers
                 IsInstallerView = isInstaller,
                 Assessments = cards
             });
+        }
+
+        // Turns an assessment into a list item inside the database query (shared with the dashboard).
+        public static Expression<Func<Assessment, AssessmentCardViewModel>> ToCard(bool includeOwner)
+        {
+            return a => new AssessmentCardViewModel
+            {
+                Id = a.Id,
+                Name = a.Name,
+                HasGridConnection = a.HasGridConnection,
+                UtilityName = a.UtilityName,
+                ChosenSetup = a.ConfigurationType,
+                Status = a.Status,
+                CreatedAt = a.CreatedAt,
+                UpdatedAt = a.UpdatedAt,
+                ApplianceCount = a.Appliances.Count,
+                OwnerName = includeOwner ? a.User!.FullName : null
+            };
         }
 
         // GET /assessments/details/5
@@ -186,6 +191,7 @@ namespace SolarFit.Controllers
             {
                 UserId = CurrentUserId,
                 CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now,
                 Status = AssessmentStatus.Draft
             };
             await ApplyFormAsync(assessment, model);
@@ -254,7 +260,11 @@ namespace SolarFit.Controllers
             // Renaming alone doesn't affect the numbers; anything else does.
             if (before != after)
             {
-                _access.MarkOutdated(assessment);
+                _access.RecordInputChange(assessment);
+            }
+            else
+            {
+                assessment.UpdatedAt = DateTime.Now;
             }
 
             await _context.SaveChangesAsync();
@@ -325,14 +335,14 @@ namespace SolarFit.Controllers
             if (!ModelState.IsValid)
             {
                 TempData["AssessmentError"] = "Enter a valid installer email address.";
-                return RedirectToAction(nameof(Details), new { id });
+                return RedirectToAction(nameof(Details), null, new { id }, "sharing");
             }
 
             var installer = await _userManager.FindByEmailAsync(model.InstallerEmail.Trim());
             if (installer == null || !await _userManager.IsInRoleAsync(installer, AppRoles.Installer))
             {
                 TempData["AssessmentError"] = "No installer account uses that email. Ask the installer for the email they registered with.";
-                return RedirectToAction(nameof(Details), new { id });
+                return RedirectToAction(nameof(Details), null, new { id }, "sharing");
             }
 
             var alreadyShared = await _context.AssessmentShares
@@ -340,7 +350,7 @@ namespace SolarFit.Controllers
             if (alreadyShared)
             {
                 TempData["AssessmentMessage"] = $"Already shared with {installer.FullName}.";
-                return RedirectToAction(nameof(Details), new { id });
+                return RedirectToAction(nameof(Details), null, new { id }, "sharing");
             }
 
             _context.AssessmentShares.Add(new AssessmentShare
@@ -352,7 +362,7 @@ namespace SolarFit.Controllers
             await _context.SaveChangesAsync();
 
             TempData["AssessmentMessage"] = $"Shared with {installer.FullName}.";
-            return RedirectToAction(nameof(Details), new { id });
+            return RedirectToAction(nameof(Details), null, new { id }, "sharing");
         }
 
         // POST /assessments/unshare/5/12 - remove an installer's access.
@@ -376,7 +386,7 @@ namespace SolarFit.Controllers
                 TempData["AssessmentMessage"] = "The installer no longer has access.";
             }
 
-            return RedirectToAction(nameof(Details), new { id });
+            return RedirectToAction(nameof(Details), null, new { id }, "sharing");
         }
 
         // POST /assessments/bills/5 - add an electricity bill (optional; used for a warning only).
@@ -395,20 +405,20 @@ namespace SolarFit.Controllers
             {
                 TempData["AssessmentError"] = string.Join(" ",
                     ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).Distinct());
-                return RedirectToAction(nameof(Details), new { id });
+                return RedirectToAction(nameof(Details), null, new { id }, "bills");
             }
 
             var month = DateTime.ParseExact(model.Month, "yyyy-MM", CultureInfo.InvariantCulture);
             if (month > DateTime.Today)
             {
                 TempData["AssessmentError"] = "The billing month can't be in the future.";
-                return RedirectToAction(nameof(Details), new { id });
+                return RedirectToAction(nameof(Details), null, new { id }, "bills");
             }
 
             if (await _context.BillRecords.AnyAsync(b => b.AssessmentId == id && b.MonthYear == month))
             {
                 TempData["AssessmentError"] = $"A bill for {month:MMMM yyyy} is already entered. Remove it first to change it.";
-                return RedirectToAction(nameof(Details), new { id });
+                return RedirectToAction(nameof(Details), null, new { id }, "bills");
             }
 
             _context.BillRecords.Add(new BillRecord
@@ -418,10 +428,11 @@ namespace SolarFit.Controllers
                 KwhConsumed = model.KwhConsumed!.Value,
                 AmountPaid = model.AmountPaid!.Value
             });
+            assessment.UpdatedAt = DateTime.Now;
             await _context.SaveChangesAsync();
 
             TempData["AssessmentMessage"] = $"Bill for {month:MMMM yyyy} added.";
-            return RedirectToAction(nameof(Details), new { id });
+            return RedirectToAction(nameof(Details), null, new { id }, "bills");
         }
 
         // POST /assessments/bills/5/remove/3
@@ -440,11 +451,12 @@ namespace SolarFit.Controllers
             if (bill != null)
             {
                 _context.BillRecords.Remove(bill);
+                assessment.UpdatedAt = DateTime.Now;
                 await _context.SaveChangesAsync();
                 TempData["AssessmentMessage"] = "Bill removed.";
             }
 
-            return RedirectToAction(nameof(Details), new { id });
+            return RedirectToAction(nameof(Details), null, new { id }, "bills");
         }
 
         // Copies the owner's answers onto the entity.

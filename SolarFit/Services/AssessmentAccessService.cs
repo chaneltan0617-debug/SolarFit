@@ -23,6 +23,14 @@ namespace SolarFit.Services
                 .FirstOrDefaultAsync(a => a.Id == assessmentId && a.UserId == userId);
         }
 
+        // The assessments a user may list: their own (owner) or those shared with them (installer).
+        public IQueryable<Assessment> ListFor(string userId, bool isInstaller)
+        {
+            return isInstaller
+                ? _context.Assessments.Where(a => a.Shares.Any(s => s.InstallerId == userId))
+                : _context.Assessments.Where(a => a.UserId == userId);
+        }
+
         // True if userId owns the assessment or it has been shared with them.
         public async Task<bool> CanViewAsync(int assessmentId, string userId)
         {
@@ -30,9 +38,11 @@ namespace SolarFit.Services
                 (a.UserId == userId || a.Shares.Any(s => s.InstallerId == userId)));
         }
 
-        // A computed assessment whose inputs change must be computed again.
-        public void MarkOutdated(Assessment assessment)
+        // Called when an input of the sizing changes (an appliance, the provider, brownouts):
+        // records the time, and a computed assessment must then be computed again.
+        public void RecordInputChange(Assessment assessment)
         {
+            assessment.UpdatedAt = DateTime.Now;
             if (assessment.Status == AssessmentStatus.Computed)
             {
                 assessment.Status = AssessmentStatus.Outdated;

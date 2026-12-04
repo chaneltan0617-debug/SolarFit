@@ -12,12 +12,9 @@
     </ol>
 </nav>
 
-@if (TempData["SizingMessage"] is string message)
+@if (Model.IsOwner)
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @message
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
+    <partial name="_JourneySteps" model="new JourneyStepsViewModel { Current = JourneyStepsViewModel.Compare, AssessmentId = Model.AssessmentId, HasResults = true }" />
 }
 
 <h1 class="h3 mb-1">Compare cost, savings, and payback</h1>
@@ -31,7 +28,7 @@
     </div>
 }
 
-<div class="alert alert-success">
+<div class="alert sf-recommend">
     <strong>SolarFit suggests: @Model.RecommendedSetup.GetDisplayName().</strong> @Model.RecommendationReason
     @if (Model.ChosenSetup != null && Model.ChosenSetup != Model.RecommendedSetup)
     {
@@ -42,14 +39,14 @@
 <div class="row g-4 mb-4">
     @foreach (var setup in Model.Setups)
     {
-        <div class="col-lg-4">
-            <div class="card h-100 border-0 shadow-sm @(setup.IsRecommended ? "border-top border-4 border-success" : "")">
-                <div class="card-body d-flex flex-column">
+        <div class="col-md-6 col-xxl-4">
+            <div class="card h-100 border-0 shadow-sm @(setup.IsRecommended ? "sf-suggested" : "")">
+                <div class="card-body d-flex flex-column p-4">
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                         <h2 class="h4 mb-0">@setup.Configuration.GetDisplayName()</h2>
                         @if (setup.IsRecommended)
                         {
-                            <span class="badge text-bg-success">Suggested</span>
+                            <span class="badge sf-badge-suggested">Suggested</span>
                         }
                         @if (setup.IsChosen)
                         {
@@ -71,13 +68,13 @@
 
                     <dl class="mb-3">
                         <dt>Total cost</dt>
-                        <dd class="fs-5 mb-0">@setup.TotalCost.ToString("C0")</dd>
+                        <dd class="sf-figure mb-0">@setup.TotalCost.ToString("C0")</dd>
                         <dd class="small text-muted">equipment @setup.EquipmentCost.ToString("C0") + installation @setup.InstallationCost.ToString("C0")</dd>
 
                         <dt>Savings in the first year</dt>
                         @if (setup.HasSavings)
                         {
-                            <dd class="fs-5 mb-0">@setup.FirstYearSavings.ToString("C0")</dd>
+                            <dd class="sf-figure mb-0">@setup.FirstYearSavings.ToString("C0")</dd>
                             <dd class="small text-muted">
                                 @setup.FirstYearSelfConsumedKwh.ToString("N0") kWh used at home
                                 @if (setup.FirstYearExportedKwh > 0)
@@ -91,14 +88,14 @@
                             <dd class="small text-muted">None to count: there is no electricity bill here to save on.</dd>
                         }
 
-                        <dt>Payback</dt>
+                        <dt>When savings cover the cost (payback)</dt>
                         @if (!setup.HasSavings)
                         {
                             <dd class="small text-muted">Not applicable without a grid connection.</dd>
                         }
                         else if (setup.PaybackYear != null)
                         {
-                            <dd class="fs-5">Year @setup.PaybackYear</dd>
+                            <dd class="sf-figure">Year @setup.PaybackYear</dd>
                         }
                         else
                         {
@@ -145,7 +142,8 @@
 
                         <details class="mt-3">
                             <summary class="small">Year-by-year figures</summary>
-                            <div class="table-responsive position-relative mt-2">
+                            <div class="table-responsive position-relative mt-2" tabindex="0" role="region"
+                                 aria-label="Year-by-year figures for @setup.Configuration.GetDisplayName()">
                                 <table class="table table-sm small mb-0">
                                     <thead>
                                         <tr>

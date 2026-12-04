@@ -22,6 +22,11 @@ namespace SolarFit.Models
         [Display(Name = "Created")]
         public DateTime CreatedAt { get; set; }
 
+        // Set by the application whenever the assessment or its appliances, bills, or results
+        // change; the dashboard uses it for "continue where you left off".
+        [Display(Name = "Last Updated")]
+        public DateTime UpdatedAt { get; set; }
+
         // False for a place with no utility connection: only an off-grid system applies.
         [Display(Name = "Grid Connection")]
         public bool HasGridConnection { get; set; } = true;

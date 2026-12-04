@@ -1,23 +1,193 @@
-/* Site-wide styles. Bootstrap 5 provides the grid and components; these are SolarFit's small overrides. */
+/* SolarFit site styles.
+   Bootstrap 5 supplies the grid and components; this file only sets SolarFit's colours and a few
+   components of its own. Bootstrap's own files are never edited.
+
+   1. Light and dark palettes and Bootstrap theme tokens
+   2. Bootstrap overrides (colours, buttons, cards, forms, alerts, badges, tables)
+   3. Layout: public navbar and footer (signed-out pages)
+   4. SolarFit components: hero, page header, steps, choice cards, setup cards
+   5. Application shell (signed-in pages): sidebar, top bar, dashboard, workspace */
+
+/* ---------- 1. Design tokens ---------- */
 
 :root {
-  --sf-accent: #e8a200;
-  --sf-ink: #1f2933;
-  --bs-body-bg: #f7f8fa;
+  --sf-page-rgb: 247, 245, 241;
+  --sf-surface-rgb: 255, 255, 255;
+  --sf-raised-rgb: 239, 235, 228;
+  --sf-ink-rgb: 30, 43, 47;
+  --sf-text-rgb: 47, 59, 63;
+  --sf-muted-rgb: 79, 94, 100;
+  --sf-teal-rgb: 29, 78, 82;
+  --sf-teal-hover-rgb: 20, 58, 61;
+  --sf-green-rgb: 33, 103, 71;
+  --sf-danger-rgb: 162, 37, 50;
+  --sf-orange-rgb: 242, 140, 40;
+
+  --sf-inset: #fbfaf7;
+  --sf-line: #e8e2d8;
+  --sf-control-line: #8b8275;
+  --sf-night: #231f1b;
+  --sf-night-2: #33291f;
+  --sf-hero-teal: #143a3d;
+  --sf-orange-hover: #f6a34d;
+  --sf-orange-soft: #fdebd8;
+  --sf-orange-text: #803d0a;
+  --sf-teal-soft: #e2eeed;
+  --sf-green-soft: #e5f2ec;
+  --sf-danger-hover: #891e29;
+  --sf-on-teal: #fff;
+  --sf-on-danger: #fff;
+  --sf-on-accent: #191715;
+}
+
+[data-bs-theme="dark"] {
+  --sf-page-rgb: 21, 24, 25;
+  --sf-surface-rgb: 33, 38, 39;
+  --sf-raised-rgb: 43, 50, 51;
+  --sf-ink-rgb: 245, 242, 236;
+  --sf-text-rgb: 221, 222, 218;
+  --sf-muted-rgb: 182, 192, 189;
+  --sf-teal-rgb: 134, 220, 202;
+  --sf-teal-hover-rgb: 173, 235, 220;
+  --sf-green-rgb: 155, 223, 178;
+  --sf-danger-rgb: 255, 159, 166;
+  --sf-orange-rgb: 246, 163, 77;
+
+  --sf-inset: #191e1f;
+  --sf-line: #404a4a;
+  --sf-control-line: #748180;
+  --sf-night: #101415;
+  --sf-night-2: #2b221b;
+  --sf-hero-teal: #1b3533;
+  --sf-orange-hover: #ffc081;
+  --sf-orange-soft: #3c2b20;
+  --sf-orange-text: #ffd3a8;
+  --sf-teal-soft: #1b3533;
+  --sf-green-soft: #233a2f;
+  --sf-danger-hover: #ffc2c6;
+  --sf-on-teal: var(--sf-on-accent);
+  --sf-on-danger: var(--sf-on-accent);
+}
+
+:root {
+  --sf-page: rgb(var(--sf-page-rgb));
+  --sf-surface: rgb(var(--sf-surface-rgb));
+  --sf-raised: rgb(var(--sf-raised-rgb));
+  --sf-ink: rgb(var(--sf-ink-rgb));
+  --sf-text: rgb(var(--sf-text-rgb));
+  --sf-muted: rgb(var(--sf-muted-rgb));
+  --sf-orange: rgb(var(--sf-orange-rgb));
+  --sf-teal: rgb(var(--sf-teal-rgb));
+  --sf-teal-hover: rgb(var(--sf-teal-hover-rgb));
+  --sf-green: rgb(var(--sf-green-rgb));
+  --sf-danger: rgb(var(--sf-danger-rgb));
+
+  /* Bootstrap's own variables, pointed at the palette */
+  --bs-body-font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bs-body-line-height: 1.6;
+  --bs-body-color: var(--sf-text);
+  --bs-body-color-rgb: var(--sf-text-rgb);
+  --bs-body-bg: var(--sf-page);
+  --bs-body-bg-rgb: var(--sf-page-rgb);
+  --bs-emphasis-color: var(--sf-ink);
+  --bs-emphasis-color-rgb: var(--sf-ink-rgb);
+  --bs-secondary-color: var(--sf-muted);
+  --bs-secondary-color-rgb: var(--sf-muted-rgb);
+  --bs-secondary-bg: var(--sf-surface);
+  --bs-secondary-bg-rgb: var(--sf-surface-rgb);
+  --bs-tertiary-bg: var(--sf-raised);
+  --bs-tertiary-bg-rgb: var(--sf-raised-rgb);
+  --bs-primary: var(--sf-orange);
+  --bs-primary-rgb: var(--sf-orange-rgb);
+  --bs-success: var(--sf-green);
+  --bs-success-rgb: var(--sf-green-rgb);
+  --bs-danger: var(--sf-danger);
+  --bs-danger-rgb: var(--sf-danger-rgb);
+  --bs-danger-text-emphasis: var(--sf-danger);
+  --bs-form-invalid-color: var(--sf-danger);
+  --bs-link-color: var(--sf-teal);
+  --bs-link-color-rgb: var(--sf-teal-rgb);
+  --bs-link-hover-color: var(--sf-teal-hover);
+  --bs-link-hover-color-rgb: var(--sf-teal-hover-rgb);
+  --bs-border-color: var(--sf-line);
+  --bs-border-radius: 0.6rem;
+  --bs-border-radius-lg: 0.9rem;
+  --bs-heading-color: var(--sf-ink);
 }
 
 html {
-  font-size: 15px;
+  font-size: 112.5%;
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+h1, .h1, h2, .h2, h3, .h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+/* ---------- 2. Bootstrap overrides ---------- */
+
+.small, small, .form-text, .form-control-sm, .form-select-sm {
+  font-size: 0.95rem;
+}
+
+.btn-sm {
+  --bs-btn-font-size: 0.95rem;
+  --bs-btn-padding-y: 0.375rem;
+}
+
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--sf-teal);
+  outline-offset: 3px;
+}
+
+.sf-sidebar :focus-visible,
+.sf-hero :focus-visible,
+.sf-dashboard-hero :focus-visible,
+.sf-footer :focus-visible {
+  outline-color: var(--sf-orange);
+}
+
+/* Keyboard focus: a clear orange ring on every control. */
+.btn:focus-visible, .btn-link.nav-link:focus-visible, .form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--sf-orange);
+  box-shadow: 0 0 0 0.2rem rgba(242, 140, 40, 0.35);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--sf-teal);
+  outline-offset: 3px;
+}
+
+.sf-hero .btn:focus-visible,
+.sf-dashboard-hero .btn:focus-visible {
+  outline-color: var(--sf-orange);
+}
+
+.form-check-input:checked {
+  background-color: var(--sf-orange);
+  border-color: var(--sf-orange);
+}
+
+.form-control, .form-select, .form-check-input {
+  background-color: var(--sf-inset);
+  border-color: var(--sf-control-line);
+}
+
+.form-control:focus, .form-select:focus {
+  background-color: var(--sf-inset);
+}
+
+.form-check-input:checked[type="checkbox"] {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='%23191715' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 5-5'/%3E%3C/svg%3E");
+}
+
+.form-check-input:checked[type="radio"] {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3E%3Ccircle r='2' fill='%23191715'/%3E%3C/svg%3E");
+}
+
+.form-label {
+  font-weight: 600;
+  color: var(--sf-ink);
 }
 
 .form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
@@ -29,23 +199,1417 @@ html {
   text-align: start;
 }
 
-.navbar-brand {
-  color: var(--sf-ink);
-}
-
-.sf-logo {
-  color: var(--sf-accent);
-}
-
-.sf-step-number {
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--sf-accent);
-  color: #fff;
+/* Buttons. Orange buttons use dark text: white text on orange is too faint to read easily. */
+.btn {
   font-weight: 600;
+  border-radius: 0.55rem;
+}
+
+.btn-primary {
+  --bs-btn-color: var(--sf-on-accent);
+  --bs-btn-bg: var(--sf-orange);
+  --bs-btn-border-color: var(--sf-orange);
+  --bs-btn-hover-color: var(--sf-on-accent);
+  --bs-btn-hover-bg: var(--sf-orange-hover);
+  --bs-btn-hover-border-color: var(--sf-orange-hover);
+  --bs-btn-active-color: var(--sf-on-accent);
+  --bs-btn-active-bg: var(--sf-orange-hover);
+  --bs-btn-active-border-color: var(--sf-orange-hover);
+  --bs-btn-disabled-color: var(--sf-muted);
+  --bs-btn-disabled-bg: var(--sf-raised);
+  --bs-btn-disabled-border-color: var(--sf-line);
+}
+
+.btn-outline-primary, .btn-outline-success {
+  --bs-btn-color: var(--sf-teal);
+  --bs-btn-border-color: var(--sf-teal);
+  --bs-btn-hover-color: var(--sf-on-teal);
+  --bs-btn-hover-bg: var(--sf-teal);
+  --bs-btn-hover-border-color: var(--sf-teal);
+  --bs-btn-active-color: var(--sf-on-teal);
+  --bs-btn-active-bg: var(--sf-teal-hover);
+  --bs-btn-active-border-color: var(--sf-teal-hover);
+  --bs-btn-disabled-color: var(--sf-muted);
+  --bs-btn-disabled-border-color: var(--sf-line);
+}
+
+.btn-success {
+  --bs-btn-color: var(--sf-on-teal);
+  --bs-btn-bg: var(--sf-teal);
+  --bs-btn-border-color: var(--sf-teal);
+  --bs-btn-hover-color: var(--sf-on-teal);
+  --bs-btn-hover-bg: var(--sf-teal-hover);
+  --bs-btn-hover-border-color: var(--sf-teal-hover);
+  --bs-btn-active-color: var(--sf-on-teal);
+  --bs-btn-active-bg: var(--sf-teal-hover);
+  --bs-btn-active-border-color: var(--sf-teal-hover);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--sf-danger);
+  --bs-btn-border-color: var(--sf-danger);
+  --bs-btn-hover-color: var(--sf-on-danger);
+  --bs-btn-hover-bg: var(--sf-danger);
+  --bs-btn-hover-border-color: var(--sf-danger);
+  --bs-btn-active-color: var(--sf-on-danger);
+  --bs-btn-active-bg: var(--sf-danger);
+  --bs-btn-active-border-color: var(--sf-danger);
+}
+
+.btn-danger {
+  --bs-btn-color: var(--sf-on-danger);
+  --bs-btn-bg: var(--sf-danger);
+  --bs-btn-border-color: var(--sf-danger);
+  --bs-btn-hover-color: var(--sf-on-danger);
+  --bs-btn-hover-bg: var(--sf-danger-hover);
+  --bs-btn-hover-border-color: var(--sf-danger-hover);
+  --bs-btn-active-color: var(--sf-on-danger);
+  --bs-btn-active-bg: var(--sf-danger-hover);
+  --bs-btn-active-border-color: var(--sf-danger-hover);
+}
+
+.btn-secondary {
+  --bs-btn-color: var(--sf-ink);
+  --bs-btn-bg: var(--sf-raised);
+  --bs-btn-border-color: var(--sf-control-line);
+  --bs-btn-hover-color: var(--sf-ink);
+  --bs-btn-hover-bg: var(--sf-line);
+  --bs-btn-hover-border-color: var(--sf-control-line);
+  --bs-btn-active-color: var(--sf-ink);
+  --bs-btn-active-bg: var(--sf-line);
+  --bs-btn-active-border-color: var(--sf-control-line);
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--sf-text);
+  --bs-btn-border-color: var(--sf-control-line);
+  --bs-btn-hover-color: var(--sf-ink);
+  --bs-btn-hover-bg: var(--sf-raised);
+  --bs-btn-hover-border-color: var(--sf-control-line);
+  --bs-btn-active-color: var(--sf-ink);
+  --bs-btn-active-bg: var(--sf-line);
+  --bs-btn-active-border-color: var(--sf-control-line);
+}
+
+/* Cards and menus use a raised surface so their edges stay clear. */
+.card {
+  --bs-card-bg: var(--sf-surface);
+  --bs-card-border-color: var(--sf-line);
+  --bs-card-border-radius: var(--bs-border-radius-lg);
+  --bs-card-cap-bg: var(--sf-surface);
+}
+
+.shadow-sm {
+  box-shadow: 0 0 0 1px var(--sf-line), 0 6px 20px rgba(0, 0, 0, 0.16) !important;
+}
+
+.dropdown-menu {
+  --bs-dropdown-bg: var(--sf-surface);
+  --bs-dropdown-link-active-bg: var(--sf-teal-soft);
+  --bs-dropdown-link-active-color: var(--sf-teal-hover);
+}
+
+/* Small uppercase section titles inside cards (e.g. "APPLIANCES"). */
+.card h2.h6.text-uppercase, .card h3.h6.text-uppercase {
+  color: var(--sf-teal) !important;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+/* Alerts use contrasting text and a coloured edge. */
+.alert {
+  border: 0;
+  border-left: 4px solid var(--bs-alert-border-color);
+}
+
+.alert-success {
+  --bs-alert-color: var(--sf-green);
+  --bs-alert-bg: var(--sf-green-soft);
+  --bs-alert-border-color: var(--sf-green);
+}
+
+.alert-warning {
+  --bs-alert-color: var(--sf-orange-text);
+  --bs-alert-bg: var(--sf-orange-soft);
+  --bs-alert-border-color: var(--sf-orange);
+}
+
+.alert-info {
+  --bs-alert-color: var(--sf-teal-hover);
+  --bs-alert-bg: var(--sf-teal-soft);
+  --bs-alert-border-color: var(--sf-teal);
+}
+
+.alert-secondary {
+  --bs-alert-color: var(--sf-text);
+  --bs-alert-bg: var(--sf-raised);
+  --bs-alert-border-color: var(--sf-muted);
+}
+
+/* Badges */
+.badge {
+  --bs-badge-font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.text-bg-success {
+  background-color: var(--sf-green-soft) !important;
+  color: var(--sf-green) !important;
+}
+
+.text-bg-warning {
+  background-color: var(--sf-orange-soft) !important;
+  color: var(--sf-orange-text) !important;
+}
+
+.text-bg-secondary {
+  background-color: var(--sf-raised) !important;
+  color: var(--sf-text) !important;
+}
+
+.text-bg-info, .text-bg-primary {
+  background-color: var(--sf-teal-soft) !important;
+  color: var(--sf-teal-hover) !important;
+}
+
+/* Tables */
+.table {
+  --bs-table-bg: transparent;
+}
+
+.table > thead th {
+  color: var(--sf-muted);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-bottom-color: var(--sf-line);
+}
+
+.table-success {
+  --bs-table-bg: var(--sf-green-soft);
+  --bs-table-color: var(--sf-ink);
+  --bs-table-border-color: var(--sf-line);
+}
+
+/* Account pages (Identity) side menu */
+.nav-pills {
+  --bs-nav-pills-link-active-bg: var(--sf-orange);
+  --bs-nav-pills-link-active-color: var(--sf-on-accent);
+  --bs-nav-link-color: var(--sf-teal);
+  --bs-nav-link-hover-color: var(--sf-teal-hover);
+}
+
+.breadcrumb {
+  --bs-breadcrumb-item-active-color: var(--sf-muted);
+}
+
+details > summary {
+  cursor: pointer;
+}
+
+/* ---------- 3. Layout: navbar and footer ---------- */
+
+.sf-navbar {
+  background: var(--sf-surface);
+  border-bottom: 1px solid var(--sf-line);
+}
+
+.sf-brand-logo {
+  display: block;
+  width: auto;
+  height: 2rem;
+}
+
+[data-bs-theme="light"] .sf-dark-only,
+[data-bs-theme="dark"] .sf-light-only,
+.sf-theme-toggle[hidden] {
+  display: none;
+}
+
+.sf-theme-toggle {
+  flex: none;
+}
+
+.sf-theme-toggle > span {
+  align-items: center;
+  gap: 0.4rem;
+}
+
+[data-bs-theme="light"] .sf-theme-toggle > .sf-light-only,
+[data-bs-theme="dark"] .sf-theme-toggle > .sf-dark-only {
+  display: flex;
+}
+
+@media (max-width: 991.98px) {
+  .sf-theme-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.sf-navbar .nav-link {
+  color: var(--sf-text);
+  font-weight: 500;
+  position: relative;
+}
+
+.sf-navbar .nav-link:hover {
+  color: var(--sf-orange-text);
+}
+
+/* The page you are on gets an orange underline. */
+@media (min-width: 992px) {
+  .sf-navbar .navbar-nav .nav-link.active::after {
+    content: "";
+    position: absolute;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: -0.15rem;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--sf-orange);
+  }
+}
+
+.sf-navbar .nav-link.active {
+  color: var(--sf-ink);
+  font-weight: 700;
+}
+
+.sf-footer {
+  background: var(--sf-night);
+  color: #c9c1b6;
+}
+
+.sf-footer a {
+  color: #f5c48f;
+}
+
+.sf-footer .sf-brand-logo {
+  height: 1.5rem;
+}
+
+/* ---------- 4. SolarFit components ---------- */
+
+/* ----- Landing page (signed-out home) ----- */
+
+/* Hero: warm night sky, a sun glow behind the example card, and a faint grid of solar-panel
+   cells in perspective along the bottom, like a roof of panels (pure CSS, no photo). */
+.sf-hero {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(circle at 78% 18%, rgba(242, 140, 40, 0.5) 0, rgba(242, 140, 40, 0.12) 22%, transparent 42%),
+    radial-gradient(circle at 10% 110%, rgba(29, 78, 82, 0.55) 0, transparent 45%),
+    linear-gradient(180deg, var(--sf-night-2) 0%, var(--sf-night) 100%);
+}
+
+.sf-hero::before {
+  content: "";
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: 0;
+  height: 70%;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 56px 34px;
+  transform: perspective(500px) rotateX(58deg);
+  transform-origin: bottom center;
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent 75%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.9), transparent 75%);
+  pointer-events: none;
+}
+
+.sf-hero > .container {
+  z-index: 1;
+}
+
+.sf-hero-row {
+  padding: 4.5rem 0 7.5rem;
+}
+
+@media (max-width: 991.98px) {
+  .sf-hero-row {
+    padding: 3rem 0 6.5rem;
+  }
+}
+
+.sf-hero-title {
+  color: #fff;
+  font-size: clamp(2.3rem, 4.6vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.sf-hero .sf-hero-accent {
+  color: var(--sf-orange);
+}
+
+.sf-hero .lead {
+  color: #e4ddd3;
+  max-width: 34rem;
+}
+
+.sf-hero .btn-outline-light {
+  --bs-btn-hover-color: var(--sf-on-accent);
+}
+
+.sf-hero .sf-eyebrow {
+  color: #e9e1d6;
+}
+
+.sf-hero-checks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+  color: #d9d2c7;
+}
+
+.sf-hero-checks li::before {
+  content: "\2713";
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  background: rgba(242, 140, 40, 0.2);
+  color: var(--sf-orange);
+}
+
+/* The example result, framed like an app window. */
+.sf-preview {
+  background: var(--sf-surface);
+  color: var(--sf-text);
+  border-radius: 1rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.sf-preview-chrome {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--sf-raised);
+  border-bottom: 1px solid var(--sf-line);
+}
+
+.sf-preview-chrome span {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--sf-control-line);
+}
+
+.sf-preview-chrome span:first-child {
+  background: var(--sf-orange);
+}
+
+.sf-preview-body {
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.sf-preview-kicker {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sf-teal);
+}
+
+.sf-preview-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--sf-ink);
+}
+
+.sf-preview-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--sf-line);
+  border-radius: 0.7rem;
+  background: var(--sf-inset);
+}
+
+.sf-preview-row.is-suggested {
+  border-color: var(--sf-orange);
+  background: var(--sf-orange-soft);
+}
+
+.sf-preview-note {
+  margin-top: 0.9rem;
+  font-size: 0.95rem;
+  color: var(--sf-muted);
+}
+
+.sf-badge-live {
+  background: var(--sf-teal-soft);
+  color: var(--sf-teal);
+}
+
+.sf-min-0 {
+  min-width: 0;
+}
+
+/* Stats: a solid card overlapping the bottom of the hero, with real numbers. */
+.sf-stats-wrap {
+  position: relative;
+  z-index: 2;
+  margin-top: -5.5rem;
+}
+
+.sf-stats-card {
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-line);
+  border-radius: var(--bs-border-radius-lg);
+  box-shadow: 0 10px 30px rgba(35, 31, 27, 0.1);
+  overflow: hidden;
+}
+
+.sf-stat-item {
+  padding: 1.5rem 1.5rem 1.4rem;
+}
+
+@media (min-width: 768px) {
+  .sf-stat-item + .sf-stat-item {
+    border-left: 1px solid var(--sf-line);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .sf-stat-item:nth-child(even) {
+    border-left: 1px solid var(--sf-line);
+  }
+
+  .sf-stat-item:nth-child(n + 3) {
+    border-top: 1px solid var(--sf-line);
+  }
+}
+
+.sf-stat-number {
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--sf-orange-text);
+}
+
+.sf-stat-unit {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-left: 0.2rem;
+  color: var(--sf-orange-text);
+}
+
+.sf-stat-text {
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+  color: var(--sf-muted);
+}
+
+.sf-section {
+  padding: 4.5rem 0 0;
+}
+
+.sf-section-title {
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* "How it works": three numbered steps joined by a line on wider screens. */
+.sf-timeline li {
+  position: relative;
+}
+
+.sf-timeline-dot {
+  position: relative;
+  z-index: 1;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  background: var(--sf-orange);
+  color: var(--sf-on-accent);
+  box-shadow: 0 0 0 6px var(--sf-page);
+}
+
+@media (min-width: 768px) {
+  .sf-timeline li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 1.375rem;
+    left: 3.5rem;
+    right: 0.5rem;
+    border-top: 2px dashed var(--sf-control-line);
+  }
+}
+
+/* The three setups explained. */
+.sf-setup-card {
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-line);
+  border-radius: var(--bs-border-radius-lg);
+  padding: 1.75rem;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.sf-setup-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(35, 31, 27, 0.08);
+}
+
+.sf-setup-icon {
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 1rem;
+  border-radius: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sf-teal-soft);
+  color: var(--sf-teal);
+}
+
+/* FAQ */
+.sf-faq {
+  --bs-accordion-border-color: var(--sf-line);
+  --bs-accordion-border-radius: var(--bs-border-radius-lg);
+  --bs-accordion-inner-border-radius: var(--bs-border-radius-lg);
+  --bs-accordion-btn-color: var(--sf-ink);
+  --bs-accordion-active-color: var(--sf-ink);
+  --bs-accordion-bg: var(--sf-surface);
+  --bs-accordion-active-bg: var(--sf-orange-soft);
+  --bs-accordion-btn-focus-box-shadow: 0 0 0 0.2rem rgba(242, 140, 40, 0.35);
+}
+
+.sf-faq .accordion-button {
+  font-weight: 600;
+}
+
+/* Closing call to action. */
+.sf-cta-band {
+  margin: 4.5rem 0 1rem;
+  padding: 2.5rem;
+  border-radius: 1.2rem;
+  color: #d9d2c7;
+  background:
+    radial-gradient(circle at 90% 0%, rgba(242, 140, 40, 0.45), transparent 45%),
+    linear-gradient(135deg, var(--sf-night-2), var(--sf-night));
+}
+
+/* Small label above a heading, with two short orange bars before it. */
+.sf-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sf-muted);
+}
+
+.sf-eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 12px;
+  border-left: 2px solid var(--sf-orange);
+  border-right: 2px solid var(--sf-orange);
+}
+
+.sf-hero .sf-eyebrow {
+  color: #e9e1d6;
+}
+
+/* Journey tracker: About the place -> Appliances -> Sizing -> Compare. */
+.sf-journey {
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  counter-reset: sf-step;
+}
+
+.sf-journey li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.sf-journey .sf-journey-step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.6rem;
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-line);
+  color: var(--sf-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  height: 100%;
+}
+
+.sf-journey .sf-journey-step::before {
+  counter-increment: sf-step;
+  content: counter(sf-step);
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  background: var(--sf-raised);
+  color: var(--sf-text);
+}
+
+.sf-journey .is-done .sf-journey-step::before {
+  content: "\2713";
+  background: var(--sf-teal);
+  color: var(--sf-on-teal);
+}
+
+.sf-journey .is-done .sf-journey-step {
+  color: var(--sf-teal);
+}
+
+.sf-journey .is-current .sf-journey-step {
+  border-color: var(--sf-orange);
+  background: var(--sf-orange-soft);
+  color: var(--sf-orange-text);
+}
+
+.sf-journey .is-current .sf-journey-step::before {
+  background: var(--sf-orange);
+  color: var(--sf-on-accent);
+}
+
+.sf-journey .sf-journey-text {
+  overflow-wrap: anywhere;
+}
+
+/* Keep all step names available at narrow widths and large browser zoom. */
+@media (max-width: 575.98px) {
+  .sf-journey {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sf-journey .sf-journey-step {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* Big, tap-friendly answer cards (Bootstrap's .btn-check radio buttons). */
+.sf-choice {
+  display: block;
+  width: 100%;
+  text-align: start;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--sf-control-line);
+  border-radius: 0.7rem;
+  background: var(--sf-surface);
+  color: var(--sf-text);
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.sf-choice:hover {
+  border-color: var(--sf-orange);
+}
+
+.sf-choice .sf-choice-title {
+  display: block;
+  font-weight: 700;
+  color: var(--sf-ink);
+}
+
+.sf-choice .sf-choice-hint {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--sf-muted);
+}
+
+.btn-check:checked + .sf-choice {
+  border-color: var(--sf-orange);
+  background: var(--sf-orange-soft);
+  box-shadow: inset 0 0 0 1px var(--sf-orange);
+}
+
+.btn-check:focus-visible + .sf-choice {
+  box-shadow: 0 0 0 0.2rem rgba(242, 140, 40, 0.35);
+}
+
+/* Sizing results: put numbers and practical consequences before engineering detail. */
+.sf-sizing-overview {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--sf-control-line);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--sf-teal-soft);
+  color: var(--sf-ink);
+}
+
+.sf-sizing-metrics,
+.sf-setup-equipment {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+}
+
+.sf-sizing-metric {
+  min-width: 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--sf-inset);
+}
+
+.sf-sizing-number {
+  font-size: 1.8rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sf-sizing-number span {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sf-setup-highlight {
+  padding: 0.85rem 1rem;
+  border-inline-start: 4px solid var(--sf-orange);
+  border-radius: 0.55rem;
+  background: var(--sf-orange-soft);
+  color: var(--sf-orange-text);
+}
+
+.sf-readable-details > summary {
+  display: list-item;
+}
+
+.sf-readable-details[open] > summary {
+  margin-bottom: 0.65rem;
+}
+
+.sf-equipment-details {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--sf-line);
+  border-radius: 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.sf-assumptions > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), auto));
+  gap: 0.25rem 1rem;
+  border-bottom: 1px solid var(--sf-line);
+  padding: 0.65rem 0;
+  overflow-wrap: anywhere;
+}
+
+.sf-assumptions dd {
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .sf-assumptions > div {
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  }
+}
+
+.sf-part {
+  border: 1px solid var(--sf-line);
+  border-radius: 0.75rem;
+  background: var(--sf-inset);
+  padding: 1rem;
+  height: 100%;
+}
+
+.sf-part-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--sf-ink);
+}
+
+/* Compare page: the suggested setup stands out. */
+.sf-suggested {
+  border: 2px solid var(--sf-orange) !important;
+}
+
+.sf-badge-suggested {
+  background: var(--sf-orange);
+  color: var(--sf-on-accent);
+}
+
+.sf-recommend {
+  --bs-alert-color: var(--sf-orange-text);
+  --bs-alert-bg: var(--sf-orange-soft);
+  --bs-alert-border-color: var(--sf-orange);
+}
+
+.sf-figure {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--sf-ink);
+}
+
+/* Empty states (e.g. no assessments yet). */
+.sf-empty {
+  border: 2px dashed var(--sf-line);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--sf-surface);
+}
+
+/* ---------- 5. Application shell (signed-in pages) ---------- */
+
+.sf-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar: dark, always visible from 992px; below that it is Bootstrap's offcanvas panel. */
+.sf-sidebar .offcanvas-lg {
+  --bs-offcanvas-width: 280px;
+  --bs-offcanvas-bg: var(--sf-night);
+  --bs-offcanvas-color: #d9d2c7;
+}
+
+@media (min-width: 992px) {
+  .sf-sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    background: var(--sf-night);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+.sf-sidebar .offcanvas-body {
+  padding: 0;
+}
+
+.sf-sidebar .btn-close {
+  filter: invert(1);
+}
+
+.sf-sidebar-inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100%;
+  padding: 1.25rem 1rem;
+}
+
+.sf-sidebar .sf-brand-logo {
+  height: 1.875rem;
+}
+
+.sf-sidebar .nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.55rem;
+  color: #d9d2c7;
+  font-weight: 500;
+}
+
+.sf-sidebar .nav-link:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.sf-sidebar .nav-link.active {
+  color: #fff;
+  background: rgba(242, 140, 40, 0.18);
+  box-shadow: inset 3px 0 0 var(--sf-orange);
+}
+
+.sf-sidebar .nav-link.active .sf-nav-icon {
+  color: var(--sf-orange);
+}
+
+.sf-nav-icon {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.sf-sidebar-heading {
+  margin: 1.25rem 0.75rem 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b6b0a5;
+}
+
+.sf-sidebar-note {
+  padding: 0 0.75rem;
+  font-size: 0.95rem;
+  color: #b6b0a5;
+}
+
+/* Main column: sticky top bar, then the page. */
+.sf-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: var(--sf-surface);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--sf-line);
+}
+
+.sf-topbar-title {
+  font-weight: 700;
+  color: var(--sf-ink);
+  min-width: 0;
+}
+
+.sf-menu-button {
+  border: 1px solid var(--sf-control-line);
+  padding: 0.35rem 0.5rem;
+}
+
+.sf-account-button {
+  border: 1px solid var(--sf-control-line);
+  --bs-btn-color: var(--sf-ink);
+  --bs-btn-hover-color: var(--sf-ink);
+  --bs-btn-hover-bg: var(--sf-raised);
+  --bs-btn-hover-border-color: var(--sf-control-line);
+  --bs-btn-active-color: var(--sf-ink);
+  --bs-btn-active-bg: var(--sf-raised);
+  --bs-btn-active-border-color: var(--sf-control-line);
+  padding: 0.25rem 0.6rem 0.25rem 0.3rem;
+  font-weight: 500;
+}
+
+.sf-account-name {
+  max-width: 14rem;
+}
+
+.sf-avatar {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--sf-teal);
+  color: var(--sf-on-teal);
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sf-content {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+@media (min-width: 992px) {
+  .sf-content {
+    padding: 2rem 2rem 3rem;
+  }
+}
+
+/* Owner and installer dashboard. */
+.sf-dashboard-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: var(--bs-border-radius-lg);
+  background:
+    radial-gradient(ellipse at 88% 4%, rgba(242, 140, 40, 0.2), transparent 60%),
+    linear-gradient(120deg, var(--sf-hero-teal), var(--sf-night) 74%);
+}
+
+.sf-dashboard-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 2rem 2rem;
+  mask-image: linear-gradient(135deg, transparent 38%, #000);
+  pointer-events: none;
+}
+
+.sf-dashboard-hero-grid,
+.sf-dashboard-resume {
+  display: grid;
+  gap: 1rem;
+}
+
+.sf-dashboard-hero-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: center;
+}
+
+.sf-dashboard-welcome h1 {
+  color: #fff;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.sf-dashboard-welcome p {
+  max-width: 38ch;
+  color: #e4edeb;
+}
+
+.sf-dashboard-resume {
+  justify-items: start;
+  padding: 1rem 1.2rem;
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-line);
+  color: var(--sf-ink);
+}
+
+.sf-dashboard-resume .btn {
+  max-width: 100%;
+  text-align: start;
+}
+
+.sf-dashboard-journey {
+  margin-top: 1rem;
+}
+
+.sf-dashboard-journey .sf-journey {
+  margin-bottom: 0;
+}
+
+.sf-dashboard-stats,
+.sf-dashboard-recent {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.sf-dashboard-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.sf-dashboard-recent {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+.sf-dashboard-stat,
+.sf-dashboard-recent-card {
+  position: relative;
+  padding: 1rem;
+  border: 1px solid var(--sf-line);
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--sf-surface);
+  box-shadow: 0 2px 4px rgba(35, 31, 27, 0.04);
+}
+
+.sf-dashboard-stat {
+  position: relative;
+  padding-inline-start: 3.6rem;
+  overflow-wrap: anywhere;
+}
+
+.sf-dashboard-stat dt,
+.sf-dashboard-recent-meta {
+  font-size: 0.95rem;
+  color: var(--sf-muted);
+}
+
+.sf-dashboard-stat dd {
+  margin-bottom: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--sf-ink);
+}
+
+.sf-dashboard-icon {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 0.55rem;
+  background: var(--sf-raised);
+  color: var(--sf-muted);
+}
+
+.sf-dashboard-stat .sf-dashboard-icon {
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-start: 0.875rem;
+}
+
+.sf-dashboard-icon--teal {
+  background: var(--sf-teal-soft);
+  color: var(--sf-teal);
+}
+
+.sf-dashboard-icon--green {
+  background: var(--sf-green-soft);
+  color: var(--sf-green);
+}
+
+.sf-dashboard-icon--orange {
+  background: var(--sf-orange-soft);
+  color: var(--sf-orange-text);
+}
+
+.sf-dashboard-recent-card {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.sf-dashboard-recent-card:focus-within,
+.sf-dashboard-recent-card:hover {
+  border-color: var(--sf-control-line);
+}
+
+.sf-dashboard-recent-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.sf-dashboard-recent-title a {
+  color: var(--sf-teal);
+  text-decoration: none;
+}
+
+.sf-dashboard-recent-title a:hover,
+.sf-dashboard-recent-title a:focus-visible {
+  text-decoration: underline;
+}
+
+.sf-dashboard-recent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 1px solid var(--sf-line);
+  padding-top: 0.6rem;
+}
+
+.sf-dashboard-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Administrator dashboard number tiles. */
+.sf-kpi {
+  height: 100%;
+  padding: 1rem 1.1rem;
+  border-radius: var(--bs-border-radius-lg);
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-line);
+  box-shadow: 0 1px 2px rgba(35, 31, 27, 0.04);
+}
+
+.sf-kpi-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sf-muted);
+}
+
+.sf-kpi-value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--sf-ink);
+  margin-top: 0.25rem;
+}
+
+.sf-kpi-note {
+  font-size: 0.95rem;
+  color: var(--sf-muted);
+}
+
+/* Search bar above a list. */
+.sf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sf-toolbar .form-control {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+/* Data tables inside cards. */
+.sf-data-table > thead th {
+  background: var(--sf-raised);
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+
+.sf-data-table > tbody td {
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+}
+
+.card > .table-responsive:first-child .sf-data-table > thead th:first-child {
+  border-top-left-radius: var(--bs-border-radius-lg);
+}
+
+.card > .table-responsive:first-child .sf-data-table > thead th:last-child {
+  border-top-right-radius: var(--bs-border-radius-lg);
+}
+
+/* Phone list cards. */
+.sf-list-card {
+  color: inherit;
+}
+
+.sf-list-card:hover {
+  box-shadow: 0 0 0 2px var(--sf-orange) !important;
+}
+
+.sf-next-step {
+  color: var(--sf-orange-text);
+  font-weight: 600;
+}
+
+/* Workspace tabs (assessment Details). The card under the tabs joins up with them. */
+.sf-tabs {
+  border-bottom: 0;
+  gap: 0.25rem;
+}
+
+.sf-tabs .nav-link {
+  color: var(--sf-muted);
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-bottom: 0;
+}
+
+.sf-tabs .nav-link:hover {
+  color: var(--sf-ink);
+}
+
+.sf-tabs .nav-link.active {
+  color: var(--sf-ink);
+  background: var(--sf-surface);
+  border-color: var(--sf-line);
+  box-shadow: inset 0 3px 0 var(--sf-orange);
+}
+
+.sf-tab-card {
+  border-top-left-radius: 0 !important;
+}
+
+/* One sizing action, visible even while an assessment is empty or incomplete. */
+.sf-assessment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-line);
+  border-left: 4px solid var(--sf-orange);
+  border-radius: var(--bs-border-radius-lg);
+}
+
+.sf-assessment-actions > p {
+  flex: 1 1 16rem;
+}
+
+.sf-assessment-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.sf-assessment-facts dd {
+  margin-bottom: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1399.98px) {
+  .sf-assessment-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 575.98px) {
+  .sf-assessment-actions > div,
+  .sf-assessment-actions form,
+  .sf-assessment-actions .btn {
+    width: 100%;
+  }
+}
+
+@media (min-width: 1400px) {
+  .sf-assessment-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .sf-sticky {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+/* Appliance names wrap between words, never in the middle of one. */
+.sf-name-cell {
+  min-width: 9rem;
+}
+
+/* Toast messages. */
+.sf-toast {
+  border: 0;
+  border-left: 4px solid var(--sf-teal);
+  background: var(--sf-raised);
+  box-shadow: 0 8px 24px rgba(35, 31, 27, 0.15);
 }

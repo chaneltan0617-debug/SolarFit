@@ -112,6 +112,34 @@ namespace SolarFit.Data
             };
         }
 
+        // The example home shown on the landing page (the same house the unit tests use).
+        // SolarFit sizes it live with the current catalog and parameters, so the example always
+        // matches what the app would really produce.
+        public const string SampleUtilityName = "Meralco";
+
+        public static List<ApplianceEntry> SampleHome()
+        {
+            return new List<ApplianceEntry>
+            {
+                SampleAppliance("LED bulb", 9, 6, 5, UsagePeriod.Nighttime, essential: true, motor: false),
+                SampleAppliance("Ceiling fan", 75, 3, 8, UsagePeriod.Nighttime, essential: true, motor: true),
+                SampleAppliance("Refrigerator", 120, 1, 24, UsagePeriod.Continuous, essential: true, motor: true),
+                SampleAppliance("LED TV", 80, 1, 4, UsagePeriod.Nighttime, essential: false, motor: false),
+                SampleAppliance("Rice cooker", 600, 1, 1, UsagePeriod.Daytime, essential: false, motor: false),
+                SampleAppliance("Aircon", 1200, 1, 6, UsagePeriod.Nighttime, essential: false, motor: true)
+            };
+        }
+
+        private static ApplianceEntry SampleAppliance(string name, double watts, int quantity, double hours,
+            UsagePeriod period, bool essential, bool motor)
+        {
+            return new ApplianceEntry
+            {
+                Name = name, Watts = watts, Quantity = quantity, HoursPerDay = hours,
+                UsagePeriod = period, IsCritical = essential, IsMotorLoad = motor
+            };
+        }
+
         public static List<ElectricityRate> Rates()
         {
             return new List<ElectricityRate>

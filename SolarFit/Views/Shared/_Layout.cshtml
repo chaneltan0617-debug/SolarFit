@@ -1,87 +1,126 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f7f5f1" />
     <title>@ViewData["Title"] - SolarFit</title>
+    <link rel="icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true" />
+    <link rel="icon" type="image/svg+xml" href="~/images/brand/solarfit-mark.svg" asp-append-version="true" />
     <script type="importmap"></script>
+    <script src="~/js/theme.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="d-flex flex-column min-vh-100">
-    <header>
-        <nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm mb-4">
-            <div class="container">
-                <a class="navbar-brand fw-semibold d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
-                    <svg class="sf-logo" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="4.5" fill="currentColor" />
-                        <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                            <path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
-                        </g>
-                    </svg>
-                    SolarFit
-                </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="mainNav">
-                    @* Links are shown per role for convenience only. Access is enforced on the server
-                       by [Authorize(Roles = ...)] on each controller, not by hiding these links. *@
-                    <ul class="navbar-nav me-auto">
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="About">About</a>
-                        </li>
-                        @if (User.IsInRole(AppRoles.Owner))
+@*
+    One layout, two shells:
+    - Signed in: the application shell (sidebar, top bar with the page title and account menu,
+      toast messages). Used by every page after login, including the Identity account pages.
+    - Signed out: the public website (top navigation, optional full-width hero, footer) for the
+      landing page, About, Log in, and Register.
+*@
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <body class="sf-app">
+        <div class="sf-shell">
+            <partial name="_AppSidebar" />
+
+            <div class="sf-main">
+                <header class="sf-topbar">
+                    <div class="d-flex align-items-center gap-2 px-3 px-lg-4 py-2">
+                        <button class="btn sf-menu-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open menu">
+                            <partial name="_NavIcon" model='@("menu")' />
+                        </button>
+                        @if (ViewData["HideTopbarTitle"] is not true)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Assessment" asp-action="Index">My assessments</a>
-                            </li>
+                            <div class="sf-topbar-title text-truncate">@ViewData["Title"]</div>
                         }
-                        @if (User.IsInRole(AppRoles.Installer))
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link" asp-area="" asp-controller="Assessment" asp-action="Index">Shared with me</a>
-                            </li>
-                        }
-                        @if (User.IsInRole(AppRoles.Administrator))
-                        {
-                            <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administration</a>
-                                <ul class="dropdown-menu">
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Users">Users</a></li>
-                                    <li><hr class="dropdown-divider" /></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Components">Components</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Rates">Electricity rates</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Parameters">Engineering parameters</a></li>
-                                    <li><a class="dropdown-item" asp-area="" asp-controller="Admin" asp-action="Appliances">Appliance reference list</a></li>
-                                </ul>
-                            </li>
-                        }
-                    </ul>
-                    <partial name="_LoginPartial" />
-                </div>
+                        <div class="ms-auto d-flex align-items-center gap-2">
+                            <partial name="_ThemeToggle" />
+                            @if (User.IsInRole(AppRoles.Owner))
+                            {
+                                <a class="btn btn-primary btn-sm d-none d-sm-inline-block" asp-area="" asp-controller="Assessment" asp-action="Create">New assessment</a>
+                            }
+                            <partial name="_AccountMenu" />
+                        </div>
+                    </div>
+                </header>
+
+                <main role="main" class="sf-content">
+                    @RenderBody()
+                </main>
             </div>
-        </nav>
-    </header>
-
-    <main role="main" class="container flex-grow-1 pb-4">
-        @RenderBody()
-    </main>
-
-    <footer class="border-top bg-white py-3 small text-muted">
-        <div class="container d-flex flex-column flex-md-row justify-content-between gap-1">
-            <span>&copy; @DateTime.Now.Year SolarFit</span>
-            <span>Results are preliminary estimates, not a licensed professional's design.</span>
         </div>
-    </footer>
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
-</body>
+        <partial name="_Toasts" />
+        @* The landing page's hero is only for visitors; a signed-in user sees the dashboard instead. *@
+        @if (IsSectionDefined("Hero"))
+        {
+            IgnoreSection("Hero");
+        }
+
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+}
+else
+{
+    <body class="d-flex flex-column min-vh-100">
+        <header>
+            <nav class="navbar navbar-expand-lg sf-navbar py-3">
+                <div class="container">
+                    <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                        <img class="sf-brand-logo sf-light-only" src="~/images/brand/solarfit-light.svg" asp-append-version="true"
+                             width="181" height="48" alt="SolarFit" />
+                        <img class="sf-brand-logo sf-dark-only" src="~/images/brand/solarfit-dark.svg" asp-append-version="true"
+                             width="181" height="48" alt="SolarFit" />
+                    </a>
+                    <div class="d-flex gap-2 ms-auto order-lg-last ms-lg-3">
+                        <partial name="_ThemeToggle" />
+                        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                                aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                            <span class="navbar-toggler-icon"></span>
+                        </button>
+                    </div>
+                    <div class="collapse navbar-collapse order-last order-lg-0" id="mainNav">
+                        <ul class="navbar-nav ms-lg-4 me-auto">
+                            <li class="nav-item">
+                                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" && ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "About" ? "active" : "")" asp-area="" asp-controller="Home" asp-action="About">About</a>
+                            </li>
+                        </ul>
+                        <partial name="_LoginPartial" />
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        @* Full-width band above the page content; only the landing page fills it. *@
+        @await RenderSectionAsync("Hero", required: false)
+
+        <main role="main" class="container flex-grow-1 py-4">
+            @RenderBody()
+        </main>
+
+        <footer class="sf-footer py-4 small">
+            <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <img class="sf-brand-logo" src="~/images/brand/solarfit-dark.svg" asp-append-version="true"
+                         width="181" height="48" alt="SolarFit" />
+                    <span>&copy; @DateTime.Now.Year &middot; <a asp-area="" asp-controller="Home" asp-action="About">About</a></span>
+                </div>
+                <span>Results are preliminary estimates, not a licensed professional's design.</span>
+            </div>
+        </footer>
+
+        <script src="~/lib/jquery/dist/jquery.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/js/site.js" asp-append-version="true"></script>
+        @await RenderSectionAsync("Scripts", required: false)
+    </body>
+}
 </html>

@@ -338,6 +338,7 @@ namespace SolarFit.Controllers
             }
 
             assessment.ConfigurationType = configuration;
+            assessment.UpdatedAt = DateTime.Now;
             await _context.SaveChangesAsync();
 
             TempData["SizingMessage"] = $"You chose {configuration.GetDisplayName().ToLowerInvariant()}.";

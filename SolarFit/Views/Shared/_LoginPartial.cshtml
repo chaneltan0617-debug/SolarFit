@@ -1,13 +1,13 @@
 ﻿@using Microsoft.AspNetCore.Identity
 @inject SignInManager<ApplicationUser> SignInManager
 
-@* Right-hand side of the navbar: account name + role badge and Log out, or Register / Log in. *@
-<ul class="navbar-nav align-items-sm-center">
+@* Right-hand side of the navbar: account name + role badge and Log out, or Log in / Get started. *@
+<ul class="navbar-nav align-items-lg-center">
 @if (SignInManager.IsSignedIn(User))
 {
     var role = AppRoles.All.FirstOrDefault(User.IsInRole);
     <li class="nav-item">
-        <a class="nav-link" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage your account">
+        <a class="nav-link text-break" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage your account">
             @User.Identity?.Name
             @if (role is not null)
             {
@@ -25,10 +25,10 @@
 else
 {
     <li class="nav-item">
-        <a class="nav-link" asp-area="Identity" asp-page="/Account/Register">Register</a>
-    </li>
-    <li class="nav-item">
         <a class="nav-link" asp-area="Identity" asp-page="/Account/Login">Log in</a>
+    </li>
+    <li class="nav-item ms-lg-2">
+        <a class="btn btn-primary btn-sm my-2 my-lg-0" asp-area="Identity" asp-page="/Account/Register">Get started</a>
     </li>
 }
 </ul>

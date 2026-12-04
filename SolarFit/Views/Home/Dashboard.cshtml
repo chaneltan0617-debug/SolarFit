@@ -1,0 +1,179 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var isInstaller = Model.Role == AppRoles.Installer;
+}
+
+@if (Model.Role == AppRoles.Administrator)
+{
+    <h1 class="h3 mb-4">Good to see you, @Model.FirstName</h1>
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3">
+            <div class="sf-kpi">
+                <div class="sf-kpi-label">Users</div>
+                <div class="sf-kpi-value">@Model.UserCount</div>
+                <div class="sf-kpi-note">@Model.OwnerCount owners &middot; @Model.InstallerCount installers</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="sf-kpi">
+                <div class="sf-kpi-label">Active components</div>
+                <div class="sf-kpi-value">@Model.ActiveComponentCount</div>
+                <div class="sf-kpi-note">panels, batteries, inverters</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="sf-kpi">
+                <div class="sf-kpi-label">Electricity rates</div>
+                <div class="sf-kpi-value">@Model.RateCount</div>
+                <div class="sf-kpi-note">utility rate records</div>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="sf-kpi">
+                <div class="sf-kpi-label">Parameters</div>
+                <div class="sf-kpi-value">@Model.ParameterCount</div>
+                <div class="sf-kpi-note">used by every sizing</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h2 class="h6 text-uppercase">What you maintain</h2>
+            <p class="text-muted">Owners have created @Model.AssessmentCount @(Model.AssessmentCount == 1 ? "assessment" : "assessments") so far. Changes you make below apply to the next sizing they run.</p>
+            <div class="row g-2">
+                <div class="col-sm-6 col-lg-4"><a class="btn btn-outline-primary w-100" asp-controller="Admin" asp-action="Users">Users and roles</a></div>
+                <div class="col-sm-6 col-lg-4"><a class="btn btn-outline-primary w-100" asp-controller="Admin" asp-action="Components">Component catalog</a></div>
+                <div class="col-sm-6 col-lg-4"><a class="btn btn-outline-primary w-100" asp-controller="Admin" asp-action="Rates">Electricity rates</a></div>
+                <div class="col-sm-6 col-lg-4"><a class="btn btn-outline-primary w-100" asp-controller="Admin" asp-action="Parameters">Engineering parameters</a></div>
+                <div class="col-sm-6 col-lg-4"><a class="btn btn-outline-primary w-100" asp-controller="Admin" asp-action="Appliances">Appliance reference list</a></div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    var scores = new[]
+    {
+        (Label: isInstaller ? "Shared with you" : "Assessments", Count: Model.TotalCount, Icon: isInstaller ? "shared" : "home", Tone: "teal"),
+        (Label: "Sized", Count: Model.SizedCount, Icon: "check", Tone: "green"),
+        (Label: "Needs re-sizing", Count: Model.NeedsUpdateCount, Icon: "refresh", Tone: Model.NeedsUpdateCount > 0 ? "orange" : "neutral"),
+        (Label: "Drafts", Count: Model.DraftCount, Icon: "draft", Tone: "neutral")
+    };
+    var next = Model.ContinueWith;
+
+    <section class="sf-dashboard-hero mb-4" aria-labelledby="dashboard-greeting">
+        <div class="sf-dashboard-hero-grid">
+            <div class="sf-dashboard-welcome">
+                <h1 id="dashboard-greeting">Good to see you, @Model.FirstName</h1>
+                <p class="mb-0">
+                    @(isInstaller
+                        ? "Review the solar assessments owners have shared with you."
+                        : Model.TotalCount == 0
+                            ? "Start with what you use every day. SolarFit will help you compare solar setups for your place."
+                            : next is null
+                                ? "Your assessments are up to date. Revisit a result whenever you need it."
+                                : "Pick up your assessment and see what your place needs.")
+                </p>
+                @if (!isInstaller && Model.TotalCount == 0)
+                {
+                    <a asp-controller="Assessment" asp-action="Create" class="btn btn-primary mt-3">Start your first assessment</a>
+                }
+            </div>
+            @if (next is not null)
+            {
+                <div class="sf-dashboard-resume">
+                    <div>
+                        <p class="sf-kpi-label mb-1">Continue assessment</p>
+                        <h2 class="h5 mb-1 text-break">@next.Name</h2>
+                        <p class="small text-muted mb-0">@next.ElectricityLabel</p>
+                    </div>
+                    @if (next.NextStep.GoesToCompare)
+                    {
+                        <a asp-controller="Sizing" asp-action="Compare" asp-route-assessmentId="@next.Id" class="btn btn-primary">@next.NextStep.Label</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Assessment" asp-action="Details" asp-route-id="@next.Id" class="btn btn-primary">@next.NextStep.Label</a>
+                    }
+                </div>
+            }
+        </div>
+        @if (next is not null)
+        {
+            <div class="sf-dashboard-journey">
+                <partial name="_JourneySteps" model="new JourneyStepsViewModel { Current = next.NextStep.Step, AssessmentId = next.Id, HasResults = next.HasResults }" />
+            </div>
+        }
+    </section>
+
+    @if (Model.TotalCount > 0)
+    {
+        <dl class="sf-dashboard-stats mb-4" aria-label="Assessment summary">
+            @foreach (var score in scores)
+            {
+                <div class="sf-dashboard-stat">
+                    <dt>
+                        <span class="sf-dashboard-icon sf-dashboard-icon--@score.Tone">
+                            <partial name="_NavIcon" model="score.Icon" />
+                        </span>
+                        @score.Label
+                    </dt>
+                    <dd>@score.Count</dd>
+                </div>
+            }
+        </dl>
+    }
+
+    @if (Model.Recent.Count > 0)
+    {
+        <section aria-labelledby="recent-assessments">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h2 id="recent-assessments" class="h5 mb-0">@(isInstaller ? "Recently shared with you" : "Recent assessments")</h2>
+                <a asp-controller="Assessment" asp-action="Index" class="sf-dashboard-link">@(isInstaller ? "View all shared assessments" : "View all assessments") <partial name="_NavIcon" model='@("arrow-right")' /></a>
+            </div>
+            <ul class="sf-dashboard-recent list-unstyled mb-0">
+                @foreach (var assessment in Model.Recent)
+                {
+                    <li class="sf-dashboard-recent-card">
+                        <div class="sf-dashboard-recent-title">
+                            <span class="sf-dashboard-icon sf-dashboard-icon--teal"><partial name="_NavIcon" model='@("home")' /></span>
+                            <h3 class="h6 mb-0 text-break">
+                                <a asp-controller="Assessment" asp-action="Details" asp-route-id="@assessment.Id" class="stretched-link">@assessment.Name</a>
+                            </h3>
+                            <partial name="_StatusBadge" model="assessment.Status" />
+                        </div>
+                        <p class="small text-muted mb-0 text-break">
+                            @assessment.ElectricityLabel &middot;
+                            @assessment.ApplianceCount @(assessment.ApplianceCount == 1 ? "appliance" : "appliances")
+                            @if (assessment.ChosenSetup is { } setup)
+                            {
+                                <span>&middot; @setup.GetDisplayName()</span>
+                            }
+                            @if (isInstaller && assessment.OwnerName is not null)
+                            {
+                                <span>&middot; @assessment.OwnerName</span>
+                            }
+                        </p>
+                        <div class="sf-dashboard-recent-meta">
+                            <time datetime="@assessment.UpdatedAt.ToString("yyyy-MM-dd")">Updated @assessment.UpdatedAt.ToString("MMM d, yyyy")</time>
+                            @if (assessment.HasResults)
+                            {
+                                <a asp-controller="Sizing" asp-action="Compare" asp-route-assessmentId="@assessment.Id"
+                                   aria-label="Compare setups for @assessment.Name" class="sf-dashboard-link position-relative z-2">Compare <partial name="_NavIcon" model='@("arrow-right")' /></a>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+    else if (isInstaller)
+    {
+        <div class="sf-empty text-center p-4">
+            <h2 class="h5">Nothing shared with you yet</h2>
+            <p class="text-muted mb-0">When an owner shares an assessment with your email, it appears here.</p>
+        </div>
+    }
+}

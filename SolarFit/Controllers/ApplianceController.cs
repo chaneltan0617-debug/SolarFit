@@ -51,7 +51,7 @@ namespace SolarFit.Controllers
             var entry = new ApplianceEntry { AssessmentId = assessmentId };
             ApplyForm(entry, model);
             _context.ApplianceEntries.Add(entry);
-            _access.MarkOutdated(assessment);
+            _access.RecordInputChange(assessment);
             await _context.SaveChangesAsync();
 
             return PartialView(RowView, ToRow(entry, canEdit: true));
@@ -81,7 +81,7 @@ namespace SolarFit.Controllers
             }
 
             ApplyForm(entry, model);
-            _access.MarkOutdated(assessment);
+            _access.RecordInputChange(assessment);
             await _context.SaveChangesAsync();
 
             return PartialView(RowView, ToRow(entry, canEdit: true));
@@ -106,7 +106,7 @@ namespace SolarFit.Controllers
             }
 
             _context.ApplianceEntries.Remove(entry);
-            _access.MarkOutdated(assessment);
+            _access.RecordInputChange(assessment);
             await _context.SaveChangesAsync();
 
             return Ok();

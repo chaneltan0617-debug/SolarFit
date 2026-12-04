@@ -1,0 +1,80 @@
+@* The signed-in sidebar. On large screens it is always visible; on phones and tablets it is a
+   Bootstrap "offcanvas" panel opened by the menu button in the top bar.
+   Links are shown per role for convenience only: every controller still checks the role itself. *@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    bool Is(string c, string? a = null) =>
+        string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) &&
+        (a == null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase));
+    string Active(bool on) => on ? "active" : "";
+    var onAssessmentList = (Is("Assessment") && !Is("Assessment", "Create")) || Is("Sizing");
+}
+<div class="sf-sidebar">
+    <aside class="offcanvas-lg offcanvas-start" tabindex="-1" id="appSidebar" aria-labelledby="appSidebarLabel">
+        <div class="offcanvas-header">
+            <span class="visually-hidden" id="appSidebarLabel">SolarFit menu</span>
+            <img class="sf-brand-logo" src="~/images/brand/solarfit-dark.svg" asp-append-version="true"
+                 width="181" height="48" alt="" />
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close menu"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div class="sf-sidebar-inner">
+                <a class="d-none d-lg-block align-self-start mb-4" asp-area="" asp-controller="Home" asp-action="Index">
+                    <img class="sf-brand-logo" src="~/images/brand/solarfit-dark.svg" asp-append-version="true"
+                         width="181" height="48" alt="SolarFit" />
+                </a>
+
+                <nav class="nav flex-column gap-1">
+                    <a class="nav-link @Active(Is("Home", "Index"))" asp-area="" asp-controller="Home" asp-action="Index">
+                        <partial name="_NavIcon" model="@("dashboard")" /> Dashboard
+                    </a>
+
+                    @if (User.IsInRole(AppRoles.Owner))
+                    {
+                        <a class="nav-link @Active(onAssessmentList)" asp-area="" asp-controller="Assessment" asp-action="Index">
+                            <partial name="_NavIcon" model="@("list")" /> My assessments
+                        </a>
+                        <a class="nav-link @Active(Is("Assessment", "Create"))" asp-area="" asp-controller="Assessment" asp-action="Create">
+                            <partial name="_NavIcon" model="@("plus")" /> New assessment
+                        </a>
+                    }
+
+                    @if (User.IsInRole(AppRoles.Installer))
+                    {
+                        <a class="nav-link @Active(onAssessmentList)" asp-area="" asp-controller="Assessment" asp-action="Index">
+                            <partial name="_NavIcon" model="@("shared")" /> Shared with me
+                        </a>
+                    }
+
+                    @if (User.IsInRole(AppRoles.Administrator))
+                    {
+                        <div class="sf-sidebar-heading">Administration</div>
+                        <a class="nav-link @Active(Is("Admin", "Users"))" asp-area="" asp-controller="Admin" asp-action="Users">
+                            <partial name="_NavIcon" model="@("users")" /> Users
+                        </a>
+                        <a class="nav-link @Active(Is("Admin", "Components"))" asp-area="" asp-controller="Admin" asp-action="Components">
+                            <partial name="_NavIcon" model="@("box")" /> Components
+                        </a>
+                        <a class="nav-link @Active(Is("Admin", "Rates"))" asp-area="" asp-controller="Admin" asp-action="Rates">
+                            <partial name="_NavIcon" model="@("bolt")" /> Electricity rates
+                        </a>
+                        <a class="nav-link @Active(Is("Admin", "Parameters"))" asp-area="" asp-controller="Admin" asp-action="Parameters">
+                            <partial name="_NavIcon" model="@("sliders")" /> Parameters
+                        </a>
+                        <a class="nav-link @Active(Is("Admin", "Appliances"))" asp-area="" asp-controller="Admin" asp-action="Appliances">
+                            <partial name="_NavIcon" model="@("plug")" /> Appliance list
+                        </a>
+                    }
+                </nav>
+
+                <div class="mt-auto pt-4">
+                    <a class="nav-link @Active(Is("Home", "About"))" asp-area="" asp-controller="Home" asp-action="About">
+                        <partial name="_NavIcon" model="@("info")" /> About SolarFit
+                    </a>
+                    <p class="sf-sidebar-note mt-3 mb-0">Results are preliminary estimates, not a licensed professional's design.</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>

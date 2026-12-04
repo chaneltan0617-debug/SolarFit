@@ -2,43 +2,59 @@
 @* The fields shared by Create and Edit: three questions an owner can answer without any
    technical knowledge. SolarFit works out the setup and components from these answers and
    the appliance list. The provider and brownout questions hide when there is no grid
-   connection (assessment-form.js); the server re-checks the rules either way. *@
+   connection (assessment-form.js); the server re-checks the rules either way.
+   Answers are shown as large cards (Bootstrap .btn-check) so they are easy to tap on a phone. *@
+@{
+    var brownoutHints = new Dictionary<BrownoutFrequency, (string Title, string Hint)>
+    {
+        [BrownoutFrequency.Rarely] = ("Rarely", "A few times a year, or only briefly"),
+        [BrownoutFrequency.Sometimes] = ("Sometimes", "Every now and then, for a few hours"),
+        [BrownoutFrequency.Often] = ("Often", "Regularly, half a day or longer")
+    };
+}
 
 <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
 <div class="mb-4">
-    <label asp-for="Name" class="form-label fw-semibold"></label>
-    <input asp-for="Name" class="form-control" placeholder="e.g. Our house in Quezon City" />
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control form-control-lg" placeholder="e.g. Our house in Quezon City" />
     <span asp-validation-for="Name" class="text-danger"></span>
 </div>
 
 <div class="mb-4">
-    <span class="form-label fw-semibold d-block">Who provides your electricity?</span>
+    <span class="form-label d-block">Who provides your electricity?</span>
     <div data-grid-only>
-        <select asp-for="UtilityName" asp-items="Model.UtilityOptions" class="form-select" aria-label="Electricity provider">
+        <select asp-for="UtilityName" asp-items="Model.UtilityOptions" class="form-select form-select-lg" aria-label="Electricity provider">
             <option value="">-- Choose your provider --</option>
         </select>
         <div class="form-text">It's printed at the top of your electricity bill.</div>
         <span asp-validation-for="UtilityName" class="text-danger"></span>
     </div>
-    <div class="form-check mt-2">
-        <input asp-for="NoGridConnection" class="form-check-input" />
-        <label asp-for="NoGridConnection" class="form-check-label"></label>
-        <div class="form-text mt-0">For example, a farm or island home far from power lines.</div>
+    <div class="mt-2">
+        <input asp-for="NoGridConnection" class="btn-check" autocomplete="off" />
+        <label asp-for="NoGridConnection" class="sf-choice">
+            <span class="sf-choice-title">We have no electricity connection</span>
+            <span class="sf-choice-hint">For example, a farm or island home far from power lines.</span>
+        </label>
     </div>
 </div>
 
 <fieldset class="mb-2" data-grid-only>
-    <legend class="form-label fw-semibold fs-6">How often do brownouts affect you?</legend>
-    @foreach (var frequency in Enum.GetValues<BrownoutFrequency>())
-    {
-        var id = $"brownout-{frequency}";
-        <div class="form-check">
-            <input type="radio" class="form-check-input" id="@id" name="BrownoutFrequency"
-                   value="@frequency" checked="@(Model.BrownoutFrequency == frequency)" />
-            <label class="form-check-label" for="@id">@frequency.GetDisplayName()</label>
-        </div>
-    }
+    <legend class="form-label fs-6 mb-2">How often do brownouts affect you?</legend>
+    <div class="row g-2">
+        @foreach (var frequency in Enum.GetValues<BrownoutFrequency>())
+        {
+            var id = $"brownout-{frequency}";
+            <div class="col-md-4">
+                <input type="radio" class="btn-check" id="@id" name="BrownoutFrequency" autocomplete="off"
+                       value="@frequency" checked="@(Model.BrownoutFrequency == frequency)" />
+                <label class="sf-choice h-100" for="@id">
+                    <span class="sf-choice-title">@brownoutHints[frequency].Title</span>
+                    <span class="sf-choice-hint">@brownoutHints[frequency].Hint</span>
+                </label>
+            </div>
+        }
+    </div>
     <div class="form-text">This tells SolarFit whether a battery for brownouts is worth considering.</div>
     <span asp-validation-for="BrownoutFrequency" class="text-danger"></span>
 </fieldset>

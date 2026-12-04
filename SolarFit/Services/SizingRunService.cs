@@ -179,6 +179,7 @@ namespace SolarFit.Services
             }
 
             assessment.Status = AssessmentStatus.Computed;
+            assessment.UpdatedAt = computedAt;
             await _context.SaveChangesAsync();
             return new List<string>();
         }

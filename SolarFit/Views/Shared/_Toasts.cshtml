@@ -1,0 +1,18 @@
+@* Short confirmations ("Saved", "Shared with ...") appear here as toasts that fade out on their
+   own (site.js starts them). Errors stay as alerts on the page, where they can't be missed. *@
+@{
+    var messages = new[] { TempData["AssessmentMessage"], TempData["SizingMessage"], TempData["AdminStatus"] }
+        .OfType<string>()
+        .ToList();
+}
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    @foreach (var message in messages)
+    {
+        <div class="toast sf-toast" role="status" aria-live="polite" aria-atomic="true" data-bs-delay="7000">
+            <div class="d-flex align-items-center">
+                <div class="toast-body">@message</div>
+                <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    }
+</div>

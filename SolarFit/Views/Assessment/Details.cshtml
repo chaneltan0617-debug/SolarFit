@@ -4,6 +4,18 @@
     ViewData["Title"] = Model.Name;
     var usagePeriods = Enum.GetValues<UsagePeriod>()
         .Select(p => new SelectListItem(p.GetDisplayName(), p.ToString()));
+    var hasAppliances = Model.Appliances.Any();
+    var incompleteCount = Model.Appliances.Count(a => a.IsIncomplete);
+    var canSize = hasAppliances && incompleteCount == 0;
+    var sizingMessage = !hasAppliances
+        ? "Add your first appliance below to start sizing."
+        : incompleteCount > 0
+            ? $"Fill in watts and hours per day for {incompleteCount} incomplete appliance{(incompleteCount == 1 ? "" : "s")}."
+            : Model.Status == AssessmentStatus.Outdated
+                ? "Your inputs changed. Size your system to update the results."
+                : Model.HasResults
+                    ? "Your saved results are available. Size again to recalculate."
+                    : "Ready to size. Calculate your panels, battery, and inverter.";
 }
 
 <nav aria-label="breadcrumb">
@@ -13,13 +25,6 @@
     </ol>
 </nav>
 
-@if (TempData["AssessmentMessage"] is string message)
-{
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @message
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-}
 @if (TempData["AssessmentError"] is string error)
 {
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -40,327 +45,339 @@
     </div>
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-    <div>
-        <h1 class="h3 mb-1 text-break">@Model.Name <partial name="_StatusBadge" model="Model.Status" /></h1>
-        <div class="small text-muted">
-            Created @Model.CreatedAt.ToString("MMM d, yyyy")
-            @if (!Model.IsOwner)
-            {
-                <span>&middot; Owner: @Model.OwnerName &middot; read-only</span>
-            }
-        </div>
-    </div>
-    @if (Model.IsOwner)
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0 text-break">@Model.Name</h1>
+    <span id="assessment-status"><partial name="_StatusBadge" model="Model.Status" /></span>
+    @if (!Model.IsOwner)
     {
-        <div class="d-flex flex-wrap gap-2">
-            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary">Edit details</a>
-            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Delete</a>
-        </div>
+        <span class="badge text-bg-info">Read-only &middot; owner: @Model.OwnerName</span>
     }
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-4">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <h2 class="h6 text-uppercase text-muted">About this place</h2>
-                <dl class="mb-0">
-                    <dt>Electricity</dt>
-                    <dd>@(Model.HasGridConnection ? Model.UtilityName : "No electricity connection")</dd>
-                    @if (Model.HasGridConnection && Model.BrownoutFrequency != null)
-                    {
-                        <dt>Brownouts</dt>
-                        <dd>
-                            @Model.BrownoutFrequency.Value.GetDisplayName()
-                            @if (Model.BackupHours > 0)
-                            {
-                                <div class="small text-muted">
-                                    SolarFit will plan for about @Model.BackupHours.ToString("0.##") hours of backup
-                                    for the appliances you mark as essential.
-                                </div>
-                            }
-                        </dd>
-                    }
-                    <dt>Setup</dt>
-                    <dd class="mb-0">
-                        @if (Model.ChosenSetup != null)
-                        {
-                            @Model.ChosenSetup.Value.GetDisplayName()
-                        }
-                        else
-                        {
-                            <span class="text-muted">Not chosen yet - SolarFit will compare the options for you.</span>
-                        }
-                    </dd>
-                </dl>
-            </div>
-        </div>
-
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body small">
-                <h2 class="h6 text-uppercase text-muted">What happens next</h2>
-                <ol class="ps-3 mb-0">
-                    <li>List the appliances you use here, and when you use them.</li>
-                    <li>
-                        @if (Model.HasGridConnection)
-                        {
-                            <span>SolarFit works out how much solar power you need, compares three setups (grid-tied with no battery,
-                            hybrid with battery backup, and off-grid), and picks suitable panels, batteries, and inverter for you.</span>
-                        }
-                        else
-                        {
-                            <span>SolarFit works out what an off-grid setup with batteries needs to run your appliances, and picks
-                            suitable panels, batteries, and inverter for you.</span>
-                        }
-                    </li>
-                    <li>You see the cost, savings, and payback of each, with every assumption explained, and choose.</li>
-                </ol>
-            </div>
-        </div>
-
+@if (Model.IsOwner || Model.HasResults)
+{
+    <div class="sf-assessment-actions mb-4">
         @if (Model.IsOwner)
         {
+            <p id="sizing-readiness" class="small mb-0" role="status" aria-live="polite">@sizingMessage</p>
+        }
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (Model.HasResults)
+            {
+                <a asp-controller="Sizing" asp-action="Result" asp-route-assessmentId="@Model.Id" class="btn btn-outline-secondary">Sizing results</a>
+                <a asp-controller="Sizing" asp-action="Compare" asp-route-assessmentId="@Model.Id" class="btn btn-outline-primary">Compare setups</a>
+            }
+            @if (Model.IsOwner)
+            {
+                <form id="sizing-form" asp-controller="Sizing" asp-action="Compute" asp-route-assessmentId="@Model.Id" method="post"
+                      data-has-results="@(Model.HasResults ? "true" : "false")" data-outdated="@(Model.Status == AssessmentStatus.Outdated ? "true" : "false")">
+                    <button id="size-system" type="submit" class="btn btn-primary" disabled="@(!canSize)" aria-describedby="sizing-readiness">Size my system</button>
+                </form>
+            }
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    @* Assessment details stay separate from the single sizing action above the workspace. *@
+    <div class="col-xxl-3">
+        <div class="sf-sticky">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
-                    <h2 class="h6 text-uppercase text-muted">Share with an installer</h2>
-                    <p class="small text-muted">Installers you share with can view this assessment, but not change it.</p>
-                    <form asp-action="Share" asp-route-id="@Model.Id" method="post" class="mb-3">
-                        <div class="input-group">
-                            <input asp-for="ShareForm.InstallerEmail" class="form-control" placeholder="installer@example.com" aria-label="Installer's email" />
-                            <button type="submit" class="btn btn-outline-primary">Share</button>
+                    <h2 class="h6 text-uppercase">About this place</h2>
+                    <dl class="sf-assessment-facts mb-0 small">
+                        <div>
+                            <dt>Electricity</dt>
+                            <dd>@(Model.HasGridConnection ? Model.UtilityName : "No electricity connection")</dd>
                         </div>
-                        <span asp-validation-for="ShareForm.InstallerEmail" class="text-danger small"></span>
-                    </form>
-                    @if (Model.Shares.Any())
+                        @if (Model.HasGridConnection && Model.BrownoutFrequency != null)
+                        {
+                            <div>
+                            <dt>Brownouts</dt>
+                            <dd>
+                                @Model.BrownoutFrequency.Value.GetDisplayName()
+                                @if (Model.BackupHours > 0)
+                                {
+                                    <div class="text-muted">About @Model.BackupHours.ToString("0.##") h of backup for essential appliances.</div>
+                                }
+                            </dd>
+                            </div>
+                        }
+                        <div>
+                            <dt>Setup</dt>
+                            <dd>@(Model.ChosenSetup?.GetDisplayName() ?? "Not chosen yet")</dd>
+                        </div>
+                        <div>
+                            <dt>Created</dt>
+                            <dd>@Model.CreatedAt.ToString("MMM d, yyyy")</dd>
+                        </div>
+                    </dl>
+                    @if (Model.IsOwner)
                     {
-                        <ul class="list-group list-group-flush">
-                            @foreach (var share in Model.Shares)
-                            {
-                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
-                                    <span class="small text-break">
-                                        <strong>@share.InstallerName</strong><br />@share.InstallerEmail
-                                    </span>
-                                    <form asp-action="Unshare" asp-route-id="@Model.Id" asp-route-shareId="@share.ShareId" method="post">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
-                                    </form>
-                                </li>
-                            }
-                        </ul>
-                    }
-                    else
-                    {
-                        <p class="small text-muted mb-0">Not shared with anyone yet.</p>
+                        <div class="d-flex gap-2 mt-3">
+                            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">Edit details</a>
+                            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-danger">Delete</a>
+                        </div>
                     }
                 </div>
-            </div>
-        }
-
-        <div class="card border-0 shadow-sm mt-4">
-            <div class="card-body">
-                <h2 class="h6 text-uppercase text-muted">Electricity bills (optional)</h2>
-                <p class="small text-muted">
-                    Copy a few months from your bills. SolarFit warns you if your appliance list adds up to something
-                    very different, which usually means a watt or hour figure needs checking.
-                </p>
-                @if (Model.Bills.Any())
-                {
-                    <ul class="list-group list-group-flush mb-3">
-                        @foreach (var bill in Model.Bills)
-                        {
-                            <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2 small">
-                                <span><strong>@bill.Month.ToString("MMM yyyy")</strong>: @bill.KwhConsumed.ToString("N0") kWh, @bill.AmountPaid.ToString("C0")</span>
-                                @if (Model.IsOwner)
-                                {
-                                    <form asp-action="RemoveBill" asp-route-id="@Model.Id" asp-route-billId="@bill.Id" method="post">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
-                                    </form>
-                                }
-                            </li>
-                        }
-                    </ul>
-                }
-                @if (Model.IsOwner)
-                {
-                    <form asp-action="AddBill" asp-route-id="@Model.Id" method="post" class="row g-2">
-                        <div class="col-12">
-                            <label asp-for="BillForm.Month" class="form-label small mb-0"></label>
-                            <input asp-for="BillForm.Month" type="month" class="form-control form-control-sm" />
-                            <span asp-validation-for="BillForm.Month" class="text-danger small"></span>
-                        </div>
-                        <div class="col-6">
-                            <label asp-for="BillForm.KwhConsumed" class="form-label small mb-0"></label>
-                            <input asp-for="BillForm.KwhConsumed" type="number" step="any" class="form-control form-control-sm" />
-                            <span asp-validation-for="BillForm.KwhConsumed" class="text-danger small"></span>
-                        </div>
-                        <div class="col-6">
-                            <label asp-for="BillForm.AmountPaid" class="form-label small mb-0"></label>
-                            <input asp-for="BillForm.AmountPaid" type="number" step="any" class="form-control form-control-sm" />
-                            <span asp-validation-for="BillForm.AmountPaid" class="text-danger small"></span>
-                        </div>
-                        <div class="col-12">
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Add bill</button>
-                        </div>
-                    </form>
-                }
-                else if (!Model.Bills.Any())
-                {
-                    <p class="small text-muted mb-0">No bills entered.</p>
-                }
             </div>
         </div>
     </div>
 
-    <div class="col-lg-8">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <h2 class="h6 text-uppercase text-muted">Appliances</h2>
-                @* position-relative keeps the absolutely positioned "visually-hidden" header label inside
-                   the scrolling box; without it the label widens the whole page on phones. *@
-                <div class="table-responsive position-relative">
-                    <table class="table table-sm align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th>Appliance</th>
-                                <th class="text-end">Watts</th>
-                                <th class="text-end">How many</th>
-                                <th class="text-end">Hours/day</th>
-                                <th>When</th>
-                                <th>Notes</th>
-                                @if (Model.IsOwner)
-                                {
-                                    <th class="text-end"><span class="visually-hidden">Actions</span></th>
-                                }
-                            </tr>
-                        </thead>
-                        <tbody id="appliance-rows">
-                            @foreach (var row in Model.Appliances)
-                            {
-                                <partial name="_ApplianceRow" model="row" />
-                            }
-                        </tbody>
-                    </table>
-                </div>
-                <p id="appliance-empty" class="text-muted small mt-3 mb-0" hidden="@Model.Appliances.Any()">
-                    No appliances yet.@(Model.IsOwner ? " Add your first one below." : "")
-                </p>
-            </div>
-        </div>
+    @* ---------- Right: the workspace tabs ---------- *@
+    <div class="col-xxl-9">
+        <ul class="nav nav-tabs sf-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-appliances" data-sf-tab="appliances" type="button" role="tab" aria-controls="tab-appliances" aria-selected="true">
+                    Appliances <span class="badge text-bg-secondary ms-1" id="appliance-count">@Model.Appliances.Count</span>
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-bills" data-sf-tab="bills" type="button" role="tab" aria-controls="tab-bills" aria-selected="false">
+                    Bills <span class="badge text-bg-secondary ms-1">@Model.Bills.Count</span>
+                </button>
+            </li>
+            @if (Model.IsOwner)
+            {
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-sharing" data-sf-tab="sharing" type="button" role="tab" aria-controls="tab-sharing" aria-selected="false">
+                        Sharing <span class="badge text-bg-secondary ms-1">@Model.Shares.Count</span>
+                    </button>
+                </li>
+            }
+        </ul>
 
-        <div class="card border-0 shadow-sm mb-4 border-start border-4 border-warning">
-            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-                <div>
-                    <h2 class="h6 text-uppercase text-muted mb-1">Size the system</h2>
-                    <p class="small text-muted mb-0">
-                        @if (Model.IsOwner)
+        <div class="tab-content">
+            @* Appliances *@
+            <div class="tab-pane fade show active" id="tab-appliances" role="tabpanel">
+                <div class="card border-0 shadow-sm sf-tab-card mb-4">
+                    <div class="card-body">
+                        @* position-relative keeps the absolutely positioned "visually-hidden" header label inside
+                           the scrolling box; without it the label widens the whole page on phones. *@
+                        <div class="table-responsive position-relative">
+                            <table class="table table-hover align-middle mb-0 sf-data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Appliance</th>
+                                        <th class="text-end">Watts</th>
+                                        <th class="text-end">How many</th>
+                                        <th class="text-end">Hours/day</th>
+                                        <th>When</th>
+                                        <th>Notes</th>
+                                        @if (Model.IsOwner)
+                                        {
+                                            <th class="text-end"><span class="visually-hidden">Actions</span></th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody id="appliance-rows">
+                                    @foreach (var row in Model.Appliances)
+                                    {
+                                        <partial name="_ApplianceRow" model="row" />
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        <p id="appliance-empty" class="text-muted small mt-3 mb-0" hidden="@hasAppliances">
+                            No appliances yet.
+                        </p>
+                    </div>
+                </div>
+
+                @if (Model.IsOwner)
+                {
+                    <div class="card border-0 shadow-sm" id="appliance-editor">
+                        <div class="card-body p-4">
+                            <h2 class="h6 text-uppercase" id="appliance-form-title">Add an appliance</h2>
+
+                            <div class="mb-3">
+                                <label for="appliance-reference" class="form-label">Use a typical appliance (optional)</label>
+                                <input id="appliance-reference" class="form-control" list="appliance-reference-list"
+                                       placeholder="e.g. fan, aircon, refrigerator, rice cooker" autocomplete="off" />
+                                <datalist id="appliance-reference-list">
+                                    @foreach (var reference in Model.References)
+                                    {
+                                        <option value="@reference.Name (@reference.TypicalWatts.ToString("#,0.##") W) - @reference.Category"
+                                                data-name="@reference.Name"
+                                                data-watts="@reference.TypicalWatts.ToString(CultureInfo.InvariantCulture)"
+                                                data-motor="@(reference.IsMotorLoad ? "true" : "false")"></option>
+                                    }
+                                </datalist>
+                                <div class="form-text">Prefills the name and watts. Adjust them to match your appliance.</div>
+                            </div>
+
+                            <form id="appliance-form" asp-controller="Appliance" asp-action="Add" asp-route-assessmentId="@Model.Id" method="post" novalidate>
+                                <div id="appliance-errors" class="text-danger small mb-2" role="alert"></div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label asp-for="NewAppliance.Name" class="form-label"></label>
+                                        <input asp-for="NewAppliance.Name" class="form-control" />
+                                        <span asp-validation-for="NewAppliance.Name" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label asp-for="NewAppliance.Watts" class="form-label"></label>
+                                        <input asp-for="NewAppliance.Watts" type="number" step="any" class="form-control" />
+                                        <span asp-validation-for="NewAppliance.Watts" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label asp-for="NewAppliance.Quantity" class="form-label"></label>
+                                        <input asp-for="NewAppliance.Quantity" type="number" class="form-control" />
+                                        <span asp-validation-for="NewAppliance.Quantity" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-12 form-text mt-1">
+                                        Find watts (W) on the appliance label. You can save missing watts or hours and complete them before sizing.
+                                    </div>
+                                    <div class="col-6 col-md-3">
+                                        <label asp-for="NewAppliance.HoursPerDay" class="form-label"></label>
+                                        <input asp-for="NewAppliance.HoursPerDay" type="number" step="any" class="form-control" />
+                                        <span asp-validation-for="NewAppliance.HoursPerDay" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-6 col-md-4">
+                                        <label asp-for="NewAppliance.UsagePeriod" class="form-label"></label>
+                                        <select asp-for="NewAppliance.UsagePeriod" asp-items="usagePeriods" class="form-select"></select>
+                                    </div>
+                                    <div class="col-12 d-flex flex-column gap-1">
+                                        @* Only asked when the owner said brownouts affect them. *@
+                                        @if (Model.AsksAboutEssentials)
+                                        {
+                                            <div class="form-check">
+                                                <input asp-for="NewAppliance.IsCritical" class="form-check-input" />
+                                                <label asp-for="NewAppliance.IsCritical" class="form-check-label"></label>
+                                                <div class="form-text mt-0">e.g. lights, fans, refrigerator, Wi-Fi. The battery is sized to keep these on.</div>
+                                            </div>
+                                        }
+                                        <div class="form-check">
+                                            <input asp-for="NewAppliance.IsMotorLoad" class="form-check-input" />
+                                            <label asp-for="NewAppliance.IsMotorLoad" class="form-check-label"></label>
+                                            <div class="form-text mt-0">These need a burst of extra power to start, which the inverter must handle.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    <button type="submit" id="appliance-submit" class="btn btn-primary">Add appliance</button>
+                                    <button type="button" id="appliance-cancel" class="btn btn-secondary" hidden>Cancel edit</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @* Bills *@
+            <div class="tab-pane fade" id="tab-bills" role="tabpanel">
+                <div class="card border-0 shadow-sm sf-tab-card">
+                    <div class="card-body">
+                        <p class="small text-muted">
+                            Optional. Copy a few months from your electricity bills. SolarFit warns you if your appliance list
+                            adds up to something very different, which usually means a watt or hour figure needs checking.
+                        </p>
+                        @if (Model.Bills.Any())
                         {
-                            <span>Listed all your appliances? SolarFit will work out the panels, battery, and inverter for you.</span>
+                            <div class="table-responsive position-relative mb-3">
+                                <table class="table table-sm align-middle mb-0 sf-data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Month</th>
+                                            <th class="text-end">kWh used</th>
+                                            <th class="text-end">Amount</th>
+                                            @if (Model.IsOwner)
+                                            {
+                                                <th class="text-end"><span class="visually-hidden">Actions</span></th>
+                                            }
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var bill in Model.Bills)
+                                        {
+                                            <tr>
+                                                <td>@bill.Month.ToString("MMMM yyyy")</td>
+                                                <td class="text-end">@bill.KwhConsumed.ToString("N0")</td>
+                                                <td class="text-end">@bill.AmountPaid.ToString("C0")</td>
+                                                @if (Model.IsOwner)
+                                                {
+                                                    <td class="text-end">
+                                                        <form asp-action="RemoveBill" asp-route-id="@Model.Id" asp-route-billId="@bill.Id" method="post">
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                                        </form>
+                                                    </td>
+                                                }
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
                         }
                         else
                         {
-                            <span>The owner sizes the system from this appliance list.</span>
+                            <p class="small text-muted">No bills entered.</p>
                         }
-                    </p>
-                </div>
-                <div class="d-flex flex-wrap gap-2">
-                    @if (Model.HasResults)
-                    {
-                        <a asp-controller="Sizing" asp-action="Result" asp-route-assessmentId="@Model.Id" class="btn btn-outline-primary">View results</a>
-                        <a asp-controller="Sizing" asp-action="Compare" asp-route-assessmentId="@Model.Id" class="btn btn-outline-success">Compare</a>
-                    }
-                    @if (Model.IsOwner)
-                    {
-                        <form asp-controller="Sizing" asp-action="Compute" asp-route-assessmentId="@Model.Id" method="post">
-                            <button type="submit" class="btn btn-primary">@(Model.HasResults ? "Size again" : "Size my system")</button>
-                        </form>
-                    }
-                </div>
-            </div>
-        </div>
-
-        @if (Model.IsOwner)
-        {
-            <div class="card border-0 shadow-sm" id="appliance-editor">
-                <div class="card-body">
-                    <h2 class="h6 text-uppercase text-muted" id="appliance-form-title">Add an appliance</h2>
-
-                    <div class="mb-3">
-                        <label for="appliance-reference" class="form-label">Start typing the appliance (optional)</label>
-                        <input id="appliance-reference" class="form-control" list="appliance-reference-list"
-                               placeholder="e.g. fan, aircon, refrigerator, rice cooker" autocomplete="off" />
-                        <datalist id="appliance-reference-list">
-                            @foreach (var reference in Model.References)
-                            {
-                                <option value="@reference.Name (@reference.TypicalWatts.ToString("#,0.##") W) - @reference.Category"
-                                        data-name="@reference.Name"
-                                        data-watts="@reference.TypicalWatts.ToString(CultureInfo.InvariantCulture)"
-                                        data-motor="@(reference.IsMotorLoad ? "true" : "false")"></option>
-                            }
-                        </datalist>
-                        <div class="form-text">Picking one fills in a typical power rating for you. You can change it.</div>
-                    </div>
-
-                    <form id="appliance-form" asp-controller="Appliance" asp-action="Add" asp-route-assessmentId="@Model.Id" method="post" novalidate>
-                        <div id="appliance-errors" class="text-danger small mb-2" role="alert"></div>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label asp-for="NewAppliance.Name" class="form-label"></label>
-                                <input asp-for="NewAppliance.Name" class="form-control" />
-                                <span asp-validation-for="NewAppliance.Name" class="text-danger small"></span>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label asp-for="NewAppliance.Watts" class="form-label"></label>
-                                <input asp-for="NewAppliance.Watts" type="number" step="any" class="form-control" />
-                                <span asp-validation-for="NewAppliance.Watts" class="text-danger small"></span>
-                            </div>
-                            <div class="col-12 form-text mt-1">
-                                Not sure of the watts? Look for a number followed by "W" on the label or the back of the
-                                appliance, or leave it blank for now and fill it in later.
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label asp-for="NewAppliance.Quantity" class="form-label"></label>
-                                <input asp-for="NewAppliance.Quantity" type="number" class="form-control" />
-                                <span asp-validation-for="NewAppliance.Quantity" class="text-danger small"></span>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label asp-for="NewAppliance.HoursPerDay" class="form-label"></label>
-                                <input asp-for="NewAppliance.HoursPerDay" type="number" step="any" class="form-control" />
-                                <span asp-validation-for="NewAppliance.HoursPerDay" class="text-danger small"></span>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label asp-for="NewAppliance.UsagePeriod" class="form-label"></label>
-                                <select asp-for="NewAppliance.UsagePeriod" asp-items="usagePeriods" class="form-select"></select>
-                            </div>
-                            <div class="col-12 d-flex flex-column gap-1">
-                                @* Only asked when the owner said brownouts affect them. *@
-                                @if (Model.AsksAboutEssentials)
-                                {
-                                    <div class="form-check">
-                                        <input asp-for="NewAppliance.IsCritical" class="form-check-input" />
-                                        <label asp-for="NewAppliance.IsCritical" class="form-check-label"></label>
-                                        <div class="form-text mt-0">e.g. lights, fans, refrigerator, Wi-Fi. The battery is sized to keep these on.</div>
-                                    </div>
-                                }
-                                <div class="form-check">
-                                    <input asp-for="NewAppliance.IsMotorLoad" class="form-check-input" />
-                                    <label asp-for="NewAppliance.IsMotorLoad" class="form-check-label"></label>
-                                    <div class="form-text mt-0">These need a burst of extra power to start, which the inverter must handle.</div>
+                        @if (Model.IsOwner)
+                        {
+                            <form asp-action="AddBill" asp-route-id="@Model.Id" method="post" class="row g-2 align-items-end">
+                                <div class="col-sm-4">
+                                    <label asp-for="BillForm.Month" class="form-label small mb-1"></label>
+                                    <input asp-for="BillForm.Month" type="month" class="form-control" />
+                                    <span asp-validation-for="BillForm.Month" class="text-danger small"></span>
                                 </div>
-                            </div>
-                        </div>
-                        <p class="small text-muted mt-3 mb-2">
-                            "Mostly daytime" means it's on while the sun is up; "mostly at night" means after dark;
-                            "day and night" means it stays on (e.g. refrigerator, Wi-Fi). Every appliance needs its
-                            watts and hours before SolarFit can size the system.
-                        </p>
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="submit" id="appliance-submit" class="btn btn-primary">Add appliance</button>
-                            <button type="button" id="appliance-cancel" class="btn btn-secondary" hidden>Cancel edit</button>
-                        </div>
-                    </form>
+                                <div class="col-6 col-sm-3">
+                                    <label asp-for="BillForm.KwhConsumed" class="form-label small mb-1"></label>
+                                    <input asp-for="BillForm.KwhConsumed" type="number" step="any" class="form-control" />
+                                    <span asp-validation-for="BillForm.KwhConsumed" class="text-danger small"></span>
+                                </div>
+                                <div class="col-6 col-sm-3">
+                                    <label asp-for="BillForm.AmountPaid" class="form-label small mb-1"></label>
+                                    <input asp-for="BillForm.AmountPaid" type="number" step="any" class="form-control" />
+                                    <span asp-validation-for="BillForm.AmountPaid" class="text-danger small"></span>
+                                </div>
+                                <div class="col-sm-2 d-grid">
+                                    <button type="submit" class="btn btn-outline-primary">Add bill</button>
+                                </div>
+                            </form>
+                        }
+                    </div>
                 </div>
             </div>
-        }
+
+            @* Sharing (owner only) *@
+            @if (Model.IsOwner)
+            {
+                <div class="tab-pane fade" id="tab-sharing" role="tabpanel">
+                    <div class="card border-0 shadow-sm sf-tab-card">
+                        <div class="card-body">
+                            <p class="small text-muted">Installers you share with can view this assessment and its results, but not change them.</p>
+                            <form asp-action="Share" asp-route-id="@Model.Id" method="post" class="mb-3">
+                                <div class="input-group">
+                                    <input asp-for="ShareForm.InstallerEmail" class="form-control" placeholder="installer@example.com" aria-label="Installer's email" />
+                                    <button type="submit" class="btn btn-outline-primary">Share</button>
+                                </div>
+                                <span asp-validation-for="ShareForm.InstallerEmail" class="text-danger small"></span>
+                            </form>
+                            @if (Model.Shares.Any())
+                            {
+                                <ul class="list-group list-group-flush">
+                                    @foreach (var share in Model.Shares)
+                                    {
+                                        <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                                            <span class="small text-break">
+                                                <strong>@share.InstallerName</strong><br />@share.InstallerEmail
+                                                <span class="text-muted">&middot; since @share.SharedAt.ToString("MMM d, yyyy")</span>
+                                            </span>
+                                            <form asp-action="Unshare" asp-route-id="@Model.Id" asp-route-shareId="@share.ShareId" method="post">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <p class="small text-muted mb-0">Not shared with anyone yet.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     </div>
 </div>
 

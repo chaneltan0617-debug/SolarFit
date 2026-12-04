@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="181" height="48" viewBox="0 0 181 48" role="img" aria-labelledby="title">
+  <title id="title">SolarFit</title>
+  <rect width="48" height="48" rx="11" fill="#1d4e52"/>
+  <path d="M17 22a7 7 0 0 1 14 0z" fill="#f28c28"/>
+  <path d="M24 8v3m-9.9 1.6 2.1 2.1m17.7-2.1-2.1 2.1" stroke="#f28c28" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M14 25h20a2 2 0 0 1 1.8 1.1l5 10a2 2 0 0 1-1.8 2.9H9a2 2 0 0 1-1.8-2.9l5-10A2 2 0 0 1 14 25Z" fill="#f7f5f1"/>
+  <path d="M9.5 32h29M24 25v14" stroke="#1d4e52" stroke-width="2.3"/>
+  <text x="59" y="35" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="-1" fill="#f7f5f1">Solar<tspan fill="#f28c28">Fit</tspan></text>
+</svg>

@@ -1,0 +1,93 @@
+# SolarFit
+
+SolarFit is an ASP.NET Core web application for preliminary solar PV sizing and financial comparisons. An owner records a place's appliances and grid conditions, then compares grid-tied, hybrid, and off-grid estimates. Owners can share assessments with installers for read-only review.
+
+SolarFit uses Philippine sample reference values and formats values with the `en-PH` culture. The seeded prices, utility rates, and engineering assumptions are examples. Replace them with verified local data before relying on results; the in-app catalog editing pages are not implemented yet.
+
+## Requirements
+
+- .NET 10 SDK
+- SQL Server. The default development connection uses SQL Server LocalDB, which is available on Windows with the relevant SQL Server components. For another SQL Server instance, override the connection string as described below.
+
+## Run locally
+
+From the repository root in PowerShell:
+
+```powershell
+dotnet tool restore
+dotnet user-secrets set "SeedAdmin:Password" "Use-A-Strong-Local-Password" --project SolarFit/SolarFit.csproj
+dotnet run --project SolarFit/SolarFit.csproj --launch-profile https
+```
+
+Open [https://localhost:7157](https://localhost:7157). If the browser does not trust the local HTTPS certificate, run `dotnet dev-certs https --trust` once.
+
+At startup in every environment, SolarFit seeds missing reference data and roles. It creates the administrator from `SeedAdmin:Email` and `SeedAdmin:Password`; the sample email in `appsettings.json` is `admin@solarfit.local`. The password is intentionally not stored in the repository. If it is not configured, the app logs a warning and skips creating that account. Pending Entity Framework migrations are applied automatically only in Development.
+
+The currently registered Identity email sender writes confirmation and password-reset messages as HTML files under `SolarFit/App_Data/dev-emails` in every environment; it does not send email. Account confirmation is disabled by default in `appsettings.json`, so a newly registered user can sign in immediately. Before enabling confirmation or password-reset flows in a deployed app, replace this sender with a real mail provider.
+
+## Configuration
+
+Configuration follows the standard ASP.NET Core providers: JSON files, user secrets in development, and environment variables. For example, SQL Server can be configured without editing a tracked file:
+
+```powershell
+$env:ConnectionStrings__SolarFitConnection = "Server=localhost;Database=SolarFitDb;Trusted_Connection=True;TrustServerCertificate=True"
+```
+
+Set administrator credentials the same way when deploying:
+
+```powershell
+$env:SeedAdmin__Email = "admin@example.com"
+$env:SeedAdmin__Password = "Use-A-Secret-From-Your-Deployment-Store"
+```
+
+Use a production SQL Server connection and a deployment secret store outside local development. Apply migrations explicitly before starting another environment:
+
+```powershell
+dotnet tool restore
+dotnet ef database update --project SolarFit/SolarFit.csproj --startup-project SolarFit/SolarFit.csproj
+```
+
+## User roles and current features
+
+- **Owner:** self-registration assigns the Owner role. Owners create, edit, and delete assessments; enter appliances and optional electricity bills; run sizing; compare estimates; choose a setup; and share or unshare an assessment with an Installer account.
+- **Installer:** an administrator assigns this role. Installers can view assessments shared with their account and their sizing results. They cannot change the assessment through the current app.
+- **Administrator:** a seeded account can manage user roles at `/admin/users`. The component, electricity-rate, engineering-parameter, and appliance-reference pages currently show Phase 7 placeholders; catalog editing is not implemented in those pages yet. Reference data is inserted at startup, but maintaining production prices, rates, and parameters currently requires a controlled database process.
+
+The data model includes quotation, price-history, and audit-log entities, but the current UI does not provide quotation submission, price-history management, or audit-log management. SolarFit also does not perform roof or shading analysis, structural/electrical design, equipment integration, purchases, bookings, or net-metering applications. Estimates are preliminary and are not a licensed system design.
+
+## Main owner workflow
+
+1. Register or sign in, then create an assessment for a place.
+2. Record whether it has a grid connection, its utility, and (when applicable) how often brownouts occur.
+3. Add appliances with typical or measured watts, quantity, hours per day, use period, and whether each load is essential. Optionally enter monthly bill totals to compare against the load profile.
+4. Run sizing. SolarFit computes the applicable setups using the active component catalog, utility rate, and current system parameters.
+5. Review equipment sizing and warnings, then compare lifetime costs, savings, payback, and the suggested setup. If a sizing-relevant input changes, the stored result is marked outdated and can be recomputed.
+6. Optionally share the assessment with an existing Installer account. The installer can review it until the owner removes access.
+
+## Project map
+
+```text
+SolarFit/Controllers/       MVC routes and access checks
+SolarFit/Areas/Identity/    Registration, login, and account pages
+SolarFit/Services/          Sizing, financial projection, access, and data loading
+SolarFit/Models/            EF entities and domain enums
+SolarFit/Data/              DbContext, startup seeding, and migrations
+SolarFit/ViewModels/        Data passed between controllers and Razor views
+SolarFit/Views/              MVC Razor pages
+SolarFit/wwwroot/            CSS, JavaScript, and static assets
+SolarFit.Tests/              xUnit tests for sizing and financial calculations
+docs/architecture.md         Request flow, data model, and calculation notes
+```
+
+## Build and tests
+
+```powershell
+dotnet build SolarFit.slnx
+dotnet test SolarFit.slnx
+```
+
+For the design and calculation flow, see [docs/architecture.md](docs/architecture.md).
+
+For the complete BRD, SRS, FRS, requirements traceability, test design, and setup reference, see the [editable project documentation](docs/SolarFit_Project_Documentation.md) or the [submission-ready PDF](docs/SolarFit_Project_Documentation.pdf). The report uses the instructor-provided title and description and marks implementation gaps against that scope.
+
+For the Phase 1 walkthrough and CRUD narration, see the [SolarFit demo narrator's guide](docs/SolarFit_Phase1_Demo_Narrator_Guide.md).

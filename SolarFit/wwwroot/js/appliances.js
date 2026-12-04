@@ -15,8 +15,13 @@
     const cancelButton = document.getElementById('appliance-cancel');
     const referenceInput = document.getElementById('appliance-reference');
     const editor = document.getElementById('appliance-editor');
+    const sizingForm = document.getElementById('sizing-form');
+    const sizeButton = document.getElementById('size-system');
+    const sizingReadiness = document.getElementById('sizing-readiness');
+    const statusBadge = document.querySelector('#assessment-status .badge');
     const addUrl = form.action;
     let editingRow = null;
+    let savingAppliance = false;
 
     const field = (name) => form.querySelector(`[name="NewAppliance.${name}"]:not([type="hidden"])`);
     const token = () => form.querySelector('input[name="__RequestVerificationToken"]').value;
@@ -37,12 +42,15 @@
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (savingAppliance) {
+            return;
+        }
         // Same client-side rules the lab forms use (jQuery unobtrusive validation).
         if (window.jQuery && !window.jQuery(form).valid()) {
             return;
         }
         clearErrors();
-        submitButton.disabled = true;
+        setSaving(true);
         try {
             const response = await fetch(editingRow ? editingRow.dataset.editUrl : addUrl, {
                 method: 'POST',
@@ -56,7 +64,7 @@
                     rows.insertAdjacentHTML('beforeend', html);
                 }
                 resetForm();
-                updateEmptyMessage();
+                updateAssessmentState(true);
             } else if (response.status === 400) {
                 showErrors(await response.json());
             } else {
@@ -65,14 +73,14 @@
         } catch {
             showErrors({ '': ['Could not reach the server. Check your connection and try again.'] });
         } finally {
-            submitButton.disabled = false;
+            setSaving(false);
         }
     });
 
     // Edit and Remove buttons live inside rows that may be added later, so listen on the table body.
     rows.addEventListener('click', async (event) => {
         const button = event.target.closest('button[data-action]');
-        if (!button) {
+        if (!button || savingAppliance) {
             return;
         }
         const row = button.closest('tr');
@@ -84,6 +92,25 @@
     });
 
     cancelButton.addEventListener('click', resetForm);
+
+    sizingForm.addEventListener('submit', (event) => {
+        if (sizeButton.disabled || savingAppliance) {
+            event.preventDefault();
+            return;
+        }
+        sizeButton.disabled = true;
+        sizeButton.textContent = 'Sizing…';
+    });
+
+    // Restore the action when returning from results using the browser's Back button.
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+            window.location.reload();
+            return;
+        }
+        sizeButton.textContent = 'Size my system';
+        updateAssessmentState();
+    });
 
     function startEdit(row) {
         resetForm();
@@ -109,18 +136,26 @@
         if (!confirm(`Remove "${row.dataset.name}" from this assessment?`)) {
             return;
         }
-        const response = await fetch(row.dataset.removeUrl, {
-            method: 'POST',
-            body: new URLSearchParams({ __RequestVerificationToken: token() })
-        });
-        if (response.ok) {
-            if (row === editingRow) {
-                resetForm();
+        clearErrors();
+        setSaving(true);
+        try {
+            const response = await fetch(row.dataset.removeUrl, {
+                method: 'POST',
+                body: new URLSearchParams({ __RequestVerificationToken: token() })
+            });
+            if (response.ok) {
+                if (row === editingRow) {
+                    resetForm();
+                }
+                row.remove();
+                updateAssessmentState(true);
+            } else {
+                showErrors({ '': ['The appliance could not be removed. Please reload the page and try again.'] });
             }
-            row.remove();
-            updateEmptyMessage();
-        } else {
-            showErrors({ '': ['The appliance could not be removed. Please reload the page and try again.'] });
+        } catch {
+            showErrors({ '': ['Could not reach the server. Check your connection and try again.'] });
+        } finally {
+            setSaving(false);
         }
     }
 
@@ -158,7 +193,47 @@
         });
     }
 
-    function updateEmptyMessage() {
-        emptyMessage.hidden = rows.querySelector('tr') !== null;
+    function setSaving(saving) {
+        savingAppliance = saving;
+        submitButton.disabled = saving;
+        cancelButton.disabled = saving;
+        rows.querySelectorAll('button[data-action]').forEach((button) => {
+            button.disabled = saving;
+        });
+        updateAssessmentState();
     }
+
+    // The table, readiness message, and status all follow successful changes without a reload.
+    function updateAssessmentState(inputsChanged = false) {
+        const appliances = Array.from(rows.querySelectorAll('tr'));
+        const count = appliances.length;
+        const incompleteCount = appliances.filter((row) => row.dataset.watts === '' || row.dataset.hours === '').length;
+        const hasResults = sizingForm.dataset.hasResults === 'true';
+        if (inputsChanged && hasResults) {
+            sizingForm.dataset.outdated = 'true';
+            statusBadge.className = 'badge text-bg-warning';
+            statusBadge.textContent = 'Needs recompute';
+        }
+
+        emptyMessage.hidden = count > 0;
+        const badge = document.getElementById('appliance-count');
+        if (badge) {
+            badge.textContent = count;
+        }
+
+        sizeButton.disabled = savingAppliance || count === 0 || incompleteCount > 0;
+        sizingReadiness.textContent = savingAppliance
+            ? 'Saving appliance changes…'
+            : count === 0
+                ? 'Add your first appliance below to start sizing.'
+                : incompleteCount > 0
+                    ? `Fill in watts and hours per day for ${incompleteCount} incomplete appliance${incompleteCount === 1 ? '' : 's'}.`
+                    : sizingForm.dataset.outdated === 'true'
+                        ? 'Your inputs changed. Size your system to update the results.'
+                        : hasResults
+                            ? 'Your saved results are available. Size again to recalculate.'
+                            : 'Ready to size. Calculate your panels, battery, and inverter.';
+    }
+
+    updateAssessmentState();
 })();

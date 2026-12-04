@@ -1,0 +1,36 @@
+@model JourneyStepsViewModel
+@* Where the owner is in the assessment: earlier steps are ticked, the current one is
+   highlighted, and any step that is already available is a link. Shown to owners only. *@
+@{
+    var steps = new[]
+    {
+        (Number: JourneyStepsViewModel.Place, Text: "About the place",
+            Url: Model.AssessmentId == null ? null : Url.Action("Edit", "Assessment", new { id = Model.AssessmentId })),
+        (Number: JourneyStepsViewModel.Appliances, Text: "Appliances",
+            Url: Model.AssessmentId == null ? null : Url.Action("Details", "Assessment", new { id = Model.AssessmentId })),
+        (Number: JourneyStepsViewModel.Sizing, Text: "Sizing",
+            Url: Model.HasResults ? Url.Action("Result", "Sizing", new { assessmentId = Model.AssessmentId }) : null),
+        (Number: JourneyStepsViewModel.Compare, Text: "Compare",
+            Url: Model.HasResults ? Url.Action("Compare", "Sizing", new { assessmentId = Model.AssessmentId }) : null)
+    };
+}
+<nav aria-label="Assessment steps">
+    <ol class="sf-journey">
+        @foreach (var step in steps)
+        {
+            var state = step.Number == Model.Current ? "is-current"
+                : step.Number < Model.Current ? "is-done"
+                : "";
+            <li class="@state">
+                @if (step.Url != null && step.Number != Model.Current)
+                {
+                    <a class="sf-journey-step" href="@step.Url"><span class="sf-journey-text">@step.Text</span></a>
+                }
+                else
+                {
+                    <span class="sf-journey-step" aria-current="@(step.Number == Model.Current ? "step" : null)"><span class="sf-journey-text">@step.Text</span></span>
+                }
+            </li>
+        }
+    </ol>
+</nav>

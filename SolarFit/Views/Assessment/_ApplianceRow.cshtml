@@ -12,7 +12,7 @@
     data-motor="@(Model.IsMotorLoad ? "true" : "false")"
     data-edit-url="@Url.Action("Edit", "Appliance", new { assessmentId = Model.AssessmentId, id = Model.Id })"
     data-remove-url="@Url.Action("Remove", "Appliance", new { assessmentId = Model.AssessmentId, id = Model.Id })">
-    <td class="text-break">
+    <td class="sf-name-cell">
         @Model.Name
         @if (Model.IsIncomplete)
         {
@@ -30,7 +30,7 @@
         }
         @if (Model.IsMotorLoad)
         {
-            <span class="badge text-bg-light border" title="Has a motor or compressor">motor</span>
+            <span class="badge text-bg-secondary" title="Has a motor or compressor">motor</span>
         }
     </td>
     @if (Model.CanEdit)

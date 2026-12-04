@@ -1,0 +1,24 @@
+@* The account menu at the right of the signed-in top bar. *@
+@{
+    var role = AppRoles.All.FirstOrDefault(User.IsInRole);
+}
+<div class="dropdown">
+    <button class="btn sf-account-button dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="sf-avatar" aria-hidden="true">@((User.Identity?.Name ?? "?").Substring(0, 1).ToUpperInvariant())</span>
+        <span class="d-none d-md-inline text-truncate sf-account-name">@User.Identity?.Name</span>
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+        <li><span class="dropdown-item-text small text-muted">Signed in as<br /><strong class="text-break">@User.Identity?.Name</strong></span></li>
+        @if (role != null)
+        {
+            <li><span class="dropdown-item-text"><span class="badge text-bg-secondary">@role</span></span></li>
+        }
+        <li><hr class="dropdown-divider" /></li>
+        <li><a class="dropdown-item" asp-area="Identity" asp-page="/Account/Manage/Index">Account settings</a></li>
+        <li>
+            <form method="post" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
+                <button type="submit" class="dropdown-item">Log out</button>
+            </form>
+        </li>
+    </ul>
+</div>

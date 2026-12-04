@@ -11,17 +11,14 @@
     </ol>
 </nav>
 
-@if (TempData["SizingMessage"] is string message)
+@if (Model.IsOwner)
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @message
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
+    <partial name="_JourneySteps" model="new JourneyStepsViewModel { Current = JourneyStepsViewModel.Sizing, AssessmentId = Model.AssessmentId, HasResults = true }" />
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
     <div>
-        <h1 class="h3 mb-1">What your place needs</h1>
+        <h1 class="h2 mb-1">Your solar sizing results</h1>
         <div class="small text-muted">Sized @Model.ComputedAt.ToString("MMM d, yyyy h:mm tt")</div>
     </div>
     @if (Model.IsOwner)
@@ -35,24 +32,31 @@
 @if (Model.IsOutdated)
 {
     <div class="alert alert-warning">
-        The appliances or details changed after this was sized, so these numbers may be out of date.
+        <strong>These results need updating.</strong> The appliances or details changed since the last calculation.
         @(Model.IsOwner ? "Click \"Size again\" to update them." : "Ask the owner to size it again.")
     </div>
 }
 
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body">
-        <h2 class="h6 text-uppercase text-muted">Your electricity use</h2>
-        <p class="mb-0">
-            Your appliances use about <strong>@Model.DailyEnergyKwh.ToString("0.0") kWh a day</strong>,
-            of which @Model.NightEnergyKwh.ToString("0.0") kWh is after dark or around the clock.
-            At the busiest moment they draw about <strong>@Model.PeakDemandW.ToString("N0") W</strong>.
-            <span class="text-muted small d-block mt-1">
-                A kWh (kilowatt-hour) is the unit on your electricity bill: a 1,000 W appliance running for one hour.
-            </span>
-        </p>
+<section class="sf-sizing-overview mb-4" aria-labelledby="sizing-overview">
+    <h2 class="h3 mb-2" id="sizing-overview">Your results at a glance</h2>
+    <p>These estimates use the appliances and daily hours in your assessment.</p>
+    <div class="sf-sizing-metrics mb-3">
+        <div class="sf-sizing-metric">
+            <h3 class="h6 mb-1">Electricity used in one day</h3>
+            <p class="sf-sizing-number mb-1">@Model.DailyEnergyKwh.ToString("0.0#") <span>kWh per day</span></p>
+            <p class="mb-0">This is how much electricity your appliances use over a day. A kilowatt-hour (kWh) is the unit shown on your bill.</p>
+        </div>
+        <div class="sf-sizing-metric">
+            <h3 class="h6 mb-1">Power needed at the busiest moment</h3>
+            <p class="sf-sizing-number mb-1">@Model.PeakDemandW.ToString("N0") <span>watts</span></p>
+            <p class="mb-0">This estimates how much power your appliances need when several are running at once. It helps size the inverter.</p>
+        </div>
     </div>
-</div>
+    <div class="d-flex flex-wrap align-items-center gap-3">
+        <a asp-action="Compare" asp-route-assessmentId="@Model.AssessmentId" class="btn btn-success">Compare cost and savings</a>
+        <span>See upfront cost, estimated yearly savings, and how long each setup may take to pay for itself.</span>
+    </div>
+</section>
 
 @if (Model.BillChecks.Any())
 {
@@ -90,24 +94,17 @@
     <div class="alert alert-secondary">@note</div>
 }
 
-@foreach (var setup in Model.Setups)
-{
-    <partial name="_SetupCard" model="setup" />
-}
-
-<div class="card border-0 shadow-sm mb-4 border-start border-4 border-success">
-    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div>
-            <h2 class="h6 text-uppercase text-muted mb-1">Which one is worth it?</h2>
-            <p class="small text-muted mb-0">See the cost, yearly savings, and payback of each setup side by side, and choose.</p>
-        </div>
-        <a asp-action="Compare" asp-route-assessmentId="@Model.AssessmentId" class="btn btn-success">Compare cost and savings</a>
-    </div>
-</div>
+<section aria-labelledby="sizing-setups">
+    <h2 class="h3 mb-3" id="sizing-setups">What each setup gives you</h2>
+    @foreach (var setup in Model.Setups)
+    {
+        <partial name="_SetupCard" model="setup" />
+    }
+</section>
 
 @if (Model.IsOwner)
 {
-    <details class="card border-0 shadow-sm mb-4">
+    <details class="card border-0 shadow-sm sf-readable-details mb-4">
         <summary class="card-body fw-semibold">Change components (optional)</summary>
         <div class="card-body pt-0">
             <p class="small text-muted">
@@ -135,46 +132,39 @@
     </details>
 }
 
-<details class="card border-0 shadow-sm mb-4" open>
-    <summary class="card-body fw-semibold">Every assumption used in these results</summary>
+<details class="card border-0 shadow-sm sf-readable-details mb-4">
+    <summary class="card-body fw-semibold">Assumptions used in the calculation</summary>
     <div class="card-body pt-0">
         <p class="small text-muted">
-            These values were in force when the system was sized. An administrator maintains them; later changes don't
-            alter these results until the system is sized again.
+            These are the values used when SolarFit calculated this result. Changes to the assumptions apply the next time you size the system.
         </p>
-        <div class="table-responsive">
-            <table class="table table-sm small align-middle mb-0">
-                <thead>
-                    <tr><th>Parameter</th><th class="text-end">Value</th><th>Unit</th><th>What it means</th></tr>
-                </thead>
-                <tbody>
-                    @if (Model.RetailRatePerKwh != null)
-                    {
-                        <tr>
-                            <td class="text-nowrap">Retail rate</td>
-                            <td class="text-end">@Model.RetailRatePerKwh.Value.ToString("0.####")</td>
-                            <td>₱/kWh</td>
-                            <td>What @Model.RateUtilityName charges per kWh, used to value the electricity you no longer buy.</td>
-                        </tr>
-                        <tr>
-                            <td class="text-nowrap">Export credit</td>
-                            <td class="text-end">@Model.ExportCreditPerKwh?.ToString("0.####")</td>
-                            <td>₱/kWh</td>
-                            <td>What @Model.RateUtilityName credits per kWh of solar sent back to the grid (net metering).</td>
-                        </tr>
-                    }
-                    @foreach (var row in Model.Assumptions)
-                    {
-                        <tr>
-                            <td class="text-nowrap">@row.Key</td>
-                            <td class="text-end">@row.Value.ToString("0.######")</td>
-                            <td>@row.Unit</td>
-                            <td>@row.Description</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+        <p>
+            <strong>Night and around-the-clock appliances:</strong>
+            @Model.NightEnergyKwh.ToString("0.0#") kWh per day was assigned to these appliances for the battery calculation.
+        </p>
+        <dl class="sf-assumptions mb-0">
+            @if (Model.RetailRatePerKwh is { } rate)
+            {
+                <div>
+                    <dt>Retail rate</dt>
+                    <dd><strong>@rate.ToString("0.####") ₱/kWh.</strong> What @Model.RateUtilityName charges for the electricity you buy.</dd>
+                </div>
+            }
+            @if (Model.ExportCreditPerKwh is { } credit)
+            {
+                <div>
+                    <dt>Export credit</dt>
+                    <dd><strong>@credit.ToString("0.####") ₱/kWh.</strong> What @Model.RateUtilityName credits for solar electricity sent back to the grid.</dd>
+                </div>
+            }
+            @foreach (var row in Model.Assumptions)
+            {
+                <div>
+                    <dt>@row.Key</dt>
+                    <dd><strong>@row.Value.ToString("0.######") @row.Unit</strong><br />@row.Description</dd>
+                </div>
+            }
+        </dl>
     </div>
 </details>
 

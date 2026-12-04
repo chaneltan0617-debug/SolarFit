@@ -1,0 +1,97 @@
+@model List<AssessmentCardViewModel>
+@* Use cards below the wide table breakpoint so larger type does not crowd the actions. *@
+@{
+    var showOwner = Model.Any(a => a.OwnerName != null);
+}
+
+<div class="card border-0 shadow-sm d-none d-xl-block">
+    <div class="table-responsive position-relative" tabindex="0" role="region" aria-label="Assessments table">
+        <table class="table table-hover align-middle mb-0 sf-data-table">
+            <thead>
+                <tr>
+                    <th>Assessment</th>
+                    @if (showOwner)
+                    {
+                        <th>Owner</th>
+                    }
+                    <th>Electricity</th>
+                    <th class="text-end">Appliances</th>
+                    <th>Status</th>
+                    <th>Setup</th>
+                    <th>Updated</th>
+                    <th class="text-end"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td class="text-break">
+                            <a asp-controller="Assessment" asp-action="Details" asp-route-id="@a.Id" class="fw-semibold text-decoration-none">@a.Name</a>
+                            @if (!showOwner && !a.IsComplete)
+                            {
+                                <div class="small text-muted">Next: @a.NextStep.Label</div>
+                            }
+                        </td>
+                        @if (showOwner)
+                        {
+                            <td>@a.OwnerName</td>
+                        }
+                        <td class="small">@a.ElectricityLabel</td>
+                        <td class="text-end">@a.ApplianceCount</td>
+                        <td><partial name="_StatusBadge" model="a.Status" /></td>
+                        <td class="small">@(a.ChosenSetup?.GetDisplayName() ?? "-")</td>
+                        <td class="small text-muted text-nowrap">@a.UpdatedAt.ToString("MMM d, yyyy")</td>
+                        <td class="text-end text-nowrap">
+                            @if (a.HasResults)
+                            {
+                                <a asp-controller="Sizing" asp-action="Compare" asp-route-assessmentId="@a.Id" class="btn btn-sm btn-outline-secondary">Compare</a>
+                            }
+                            <a asp-controller="Assessment" asp-action="Details" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Open</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="d-xl-none d-grid gap-2">
+    @foreach (var a in Model)
+    {
+        <article class="card border-0 shadow-sm sf-list-card">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <h2 class="h6 mb-0 text-break">
+                        <a asp-controller="Assessment" asp-action="Details" asp-route-id="@a.Id" class="stretched-link">@a.Name</a>
+                    </h2>
+                    <partial name="_StatusBadge" model="a.Status" />
+                </div>
+                <div class="small text-muted mt-1">
+                    @a.ElectricityLabel &middot; @a.ApplianceCount @(a.ApplianceCount == 1 ? "appliance" : "appliances")
+                    @if (a.OwnerName != null)
+                    {
+                        <span>&middot; @a.OwnerName</span>
+                    }
+                    @if (a.ChosenSetup is { } setup)
+                    {
+                        <span>&middot; @setup.GetDisplayName()</span>
+                    }
+                </div>
+                @if (!showOwner && !a.IsComplete)
+                {
+                    <div class="small mt-1 sf-next-step">Next: @a.NextStep.Label</div>
+                }
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                    <span class="small text-muted">Updated @a.UpdatedAt.ToString("MMM d, yyyy")</span>
+                    @if (a.HasResults)
+                    {
+                        <a asp-controller="Sizing" asp-action="Compare" asp-route-assessmentId="@a.Id"
+                           class="btn btn-sm btn-outline-primary position-relative z-2"
+                           aria-label="Compare setups for @a.Name">Compare</a>
+                    }
+                </div>
+            </div>
+        </article>
+    }
+</div>

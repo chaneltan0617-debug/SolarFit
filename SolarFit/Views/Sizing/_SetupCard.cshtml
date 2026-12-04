@@ -1,109 +1,110 @@
 @model SetupResultViewModel
-@* One setup's recommendation, with a plain-language "why" for each component, written for an
-   owner with no technical background. The numbers come from the stored result and the
-   parameter snapshot; nothing is calculated here. *@
 @{
-    var (title, summary) = Model.Configuration switch
+    var title = Model.Configuration.GetDisplayName();
+    var hasSelectedBattery = Model.BatteryLabel != null && Model.BatteryCount > 0;
+    var (highlight, explanation) = Model.Configuration switch
     {
-        ConfigurationType.GridTied => ("Grid-tied", "Solar panels power your home during the day and send any extra to the grid. No battery: during a brownout the system switches off for safety. Usually the lowest cost."),
-        ConfigurationType.Hybrid => ("Hybrid", "Solar panels plus a battery that keeps your essential appliances running during brownouts, while you stay connected to the grid."),
-        _ => ("Off-grid", "Solar panels and a battery big enough to run the whole place on its own, day and night, with no grid connection.")
+        ConfigurationType.GridTied => ("No backup during a brownout",
+            "Solar panels supply power while there is sunlight. The setup stays connected to the utility and shuts off during a brownout."),
+        ConfigurationType.Hybrid when hasSelectedBattery && Model.BackupHours > 0 && Model.InverterLabel != null =>
+            ($"Battery sized for about {Model.BackupHours:0.##} hours of backup",
+             "The backup estimate covers only the appliances you marked essential. Actual runtime depends on the battery charge and what is running."),
+        ConfigurationType.Hybrid => ("Backup still needs review",
+            "This setup stays connected to the utility and uses a battery for essential appliances. Check the equipment below before relying on it for backup."),
+        _ => ("Designed to work without the utility",
+            "Solar panels provide electricity when there is sunlight. When a battery is included, it stores energy for later use. Have an installer confirm that this setup can cover your needs.")
     };
 }
 
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body">
-        <h2 class="h4 mb-1">@title</h2>
-        <p class="text-muted">@summary</p>
+<article class="card border-0 shadow-sm mb-4" aria-label="@title">
+    <div class="card-body p-3 p-lg-4">
+        <h3 class="h4 mb-3">@title</h3>
+        <div class="sf-setup-highlight mb-3">
+            <p class="fw-bold mb-1">@highlight</p>
+            <p class="mb-0">@explanation</p>
+        </div>
 
         @foreach (var warning in Model.Warnings)
         {
-            <div class="alert alert-warning py-2 small">@warning</div>
+            <div class="alert alert-warning py-2"><strong>Equipment note:</strong> @warning</div>
         }
 
-        <div class="row g-3">
-            <div class="col-md-4">
-                <div class="border rounded p-3 h-100 bg-light">
-                    <h3 class="h6 text-uppercase text-muted mb-2">Solar panels</h3>
-                    <p class="fs-5 fw-semibold mb-1">@Model.PanelCount &times; @Model.PanelLabel</p>
-                    <p class="small mb-2">@Model.InstalledArrayKwp.ToString("0.00") kWp in total</p>
-                    <p class="small text-muted mb-0">
-                        <strong>Why:</strong> panels turn sunlight into electricity. With about
-                        @Model.PeakSunHours.ToString("0.##") hours of strong sun a day, and
-                        @Model.PerformanceRatio.ToString("P0") of the panels' rated output reaching your outlets
-                        after heat and wiring losses, your appliances need at least
-                        @Model.ArrayKwp.ToString("0.00") kWp of panels. That is rounded up to whole panels.
+        <div class="sf-setup-equipment mb-3">
+            <div class="sf-part">
+                <h4 class="h6 mb-2">Solar panels</h4>
+                <p class="sf-part-value mb-1">
+                    @(Model.PanelCount > 0 ? $"{Model.PanelCount} {(Model.PanelCount == 1 ? "panel" : "panels")}" : "No panels selected")
+                </p>
+                <p class="mb-0">Turn sunlight into electricity.</p>
+            </div>
+            <div class="sf-part">
+                <h4 class="h6 mb-2">Battery</h4>
+                @if (!Model.HasBattery)
+                {
+                    <p class="sf-part-value mb-1">No battery</p>
+                    <p class="mb-0">You use electricity from the utility when the panels are not producing enough.</p>
+                }
+                else
+                {
+                    <p class="sf-part-value mb-1">
+                        @(hasSelectedBattery ? $"{Model.BatteryCount} {(Model.BatteryCount == 1 ? "battery" : "batteries")}" : "No battery selected")
                     </p>
-                </div>
+                    <p class="mb-0">Stores electricity for later use.</p>
+                }
             </div>
-
-            <div class="col-md-4">
-                <div class="border rounded p-3 h-100 bg-light">
-                    <h3 class="h6 text-uppercase text-muted mb-2">Battery</h3>
-                    @if (!Model.HasBattery)
-                    {
-                        <p class="fs-5 fw-semibold mb-1">None</p>
-                        <p class="small text-muted mb-0">
-                            <strong>Why:</strong> a grid-tied system uses the grid instead of a battery at night.
-                        </p>
-                    }
-                    else if (Model.BatteryLabel == null)
-                    {
-                        <p class="small text-muted mb-0">No battery could be chosen from the catalog.</p>
-                    }
-                    else
-                    {
-                        <p class="fs-5 fw-semibold mb-1">@Model.BatteryCount &times; @Model.BatteryLabel</p>
-                        <p class="small mb-2">@Model.InstalledBatteryKwh.ToString("0.0") kWh stored (@Model.BatteryChemistry)</p>
-                        <p class="small text-muted mb-0">
-                            <strong>Why:</strong>
-                            @if (Model.Configuration == ConfigurationType.Hybrid)
-                            {
-                                <span>during a brownout your essential appliances draw about @Model.EssentialLoadW.ToString("N0") W.
-                                Keeping them on for @Model.BackupHours.ToString("0.##") hours</span>
-                            }
-                            else
-                            {
-                                <span>the battery must cover the electricity you use after dark for
-                                @Model.DaysOfAutonomy.ToString("0.##") day(s) without sun. That</span>
-                            }
-                            needs at least @Model.BatteryKwh.ToString("0.0") kWh
-                            (@Model.BatteryAh.ToString("N0") Ah at @Model.SystemVoltage.ToString("0") V), because only
-                            @Model.DepthOfDischarge.ToString("P0") of a @Model.BatteryChemistry battery is used, to make
-                            it last, and some energy is lost when charging and converting.
-                        </p>
-                    }
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="border rounded p-3 h-100 bg-light">
-                    <h3 class="h6 text-uppercase text-muted mb-2">Inverter</h3>
-                    @if (Model.InverterLabel == null)
-                    {
-                        <p class="small text-muted mb-0">No suitable inverter in the catalog; see the note above.</p>
-                    }
-                    else
-                    {
-                        <p class="fs-5 fw-semibold mb-1">1 &times; @Model.InverterLabel</p>
-                        <p class="small mb-2">@Model.InverterRatingKw.ToString("0.0") kW</p>
-                        <p class="small text-muted mb-0">
-                            <strong>Why:</strong> the inverter turns solar and battery power into the electricity your outlets
-                            use. It needs at least @Model.InverterW.ToString("N0") W: enough for your busiest moment with a
-                            @Model.InverterSafetyMargin.ToString("0.##")&times; safety margin, and for the
-                            @if (Model.LargestMotorW > 0)
-                            {
-                                <span>start-up surge of your largest motor appliance (@Model.LargestMotorW.ToString("N0") W running,
-                                about @Model.SurgeFactor.ToString("0.##")&times; that to start)</span>
-                            }
-                            else
-                            {
-                                <span>start-up surge of any motor appliance (you have none)</span>
-                            }.
-                        </p>
-                    }
-                </div>
+            <div class="sf-part">
+                <h4 class="h6 mb-2">Inverter</h4>
+                <p class="sf-part-value mb-1">@(Model.InverterLabel != null ? "1 inverter" : "No inverter selected")</p>
+                <p class="mb-0">Converts solar power into the kind of electricity your appliances use.</p>
             </div>
         </div>
+
+        <details class="sf-readable-details sf-equipment-details">
+            <summary class="fw-semibold">Equipment models and sizing details</summary>
+            <dl class="mb-0">
+                <dt>Solar panels</dt>
+                <dd>
+                    @if (Model.PanelCount > 0)
+                    {
+                        <strong>@Model.PanelCount &times; @Model.PanelLabel</strong><br />
+                        <span>@Model.InstalledArrayKwp.ToString("0.00") kWp total rated capacity.</span>
+                    }
+                    The estimate calls for @Model.ArrayKwp.ToString("0.00") kWp before rounding up to whole panels.
+                    It assumes @Model.PeakSunHours.ToString("0.##") hours of strong sun per day and a performance ratio of @Model.PerformanceRatio.ToString("P0").
+                </dd>
+                @if (hasSelectedBattery)
+                {
+                    <dt>Battery</dt>
+                    <dd>
+                        <strong>@Model.BatteryCount &times; @Model.BatteryLabel</strong><br />
+                        <span>@Model.InstalledBatteryKwh.ToString("0.0") kWh rated storage (@Model.BatteryChemistry).</span>
+                        @if (Model.Configuration == ConfigurationType.Hybrid)
+                        {
+                            <span>The calculation covers @Model.EssentialLoadW.ToString("N0") W of essential load for @Model.BackupHours.ToString("0.##") hours.</span>
+                        }
+                        else
+                        {
+                            <span>The calculation covers the night and around-the-clock appliance load for @Model.DaysOfAutonomy.ToString("0.##") days without solar charging.</span>
+                        }
+                        It calls for @Model.BatteryKwh.ToString("0.0") kWh (@Model.BatteryAh.ToString("N0") Ah at @Model.SystemVoltage.ToString("0") V)
+                        with a usable share of @Model.DepthOfDischarge.ToString("P0") and charging and conversion losses.
+                    </dd>
+                }
+                <dt>Inverter</dt>
+                <dd class="mb-0">
+                    @if (Model.InverterLabel != null)
+                    {
+                        <strong>@Model.InverterLabel</strong><br />
+                        <span>@Model.InverterRatingKw.ToString("0.0") kW rated output.</span>
+                    }
+                    SolarFit estimates at least @Model.InverterW.ToString("N0") W,
+                    using a @Model.InverterSafetyMargin.ToString("0.##")&times; margin on the busiest moment.
+                    @if (Model.LargestMotorW > 0)
+                    {
+                        <span>It also accounts for the largest motor using about @Model.SurgeFactor.ToString("0.##") times its @Model.LargestMotorW.ToString("N0") W running power at startup.</span>
+                    }
+                </dd>
+            </dl>
+        </details>
     </div>
-</div>
+</article>

@@ -4,19 +4,21 @@
 }
 
 <div class="row justify-content-center">
-    <div class="col-lg-8">
-        <h1 class="h3 mb-1">@ViewData["Title"]</h1>
-        <p class="text-muted mb-3">
-            A few questions about the place. You don't need to know anything about solar equipment;
-            SolarFit works that out for you.
+    <div class="col-lg-9 col-xl-8">
+        <partial name="_JourneySteps" model="new JourneyStepsViewModel { Current = JourneyStepsViewModel.Place }" />
+
+        <span class="sf-eyebrow">Step 1 of 4</span>
+        <h1 class="h3 mt-1 mb-1">Tell us about the place</h1>
+        <p class="text-muted mb-4">
+            Three quick questions. You don't need to know anything about solar equipment; SolarFit works that out for you.
         </p>
         <form asp-action="Create" method="post" class="card border-0 shadow-sm">
-            <div class="card-body">
+            <div class="card-body p-4">
                 <partial name="_AssessmentFormFields" model="Model" />
             </div>
-            <div class="card-footer bg-white d-flex flex-wrap gap-2">
-                <button type="submit" class="btn btn-primary">Next: list your appliances</button>
-                <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+            <div class="card-footer border-0 px-4 pb-4 pt-0 d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">Next: list your appliances</button>
+                <a asp-action="Index" class="btn btn-secondary btn-lg">Cancel</a>
             </div>
         </form>
     </div>
