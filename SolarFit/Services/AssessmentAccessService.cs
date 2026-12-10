@@ -31,11 +31,11 @@ namespace SolarFit.Services
                 : _context.Assessments.Where(a => a.UserId == userId);
         }
 
-        // True if userId owns the assessment or it has been shared with them.
-        public async Task<bool> CanViewAsync(int assessmentId, string userId)
+        public IQueryable<Assessment> ViewableBy(string userId, bool isInstaller)
         {
-            return await _context.Assessments.AnyAsync(a => a.Id == assessmentId &&
-                (a.UserId == userId || a.Shares.Any(s => s.InstallerId == userId)));
+            return isInstaller
+                ? _context.Assessments.Where(a => a.UserId == userId || a.Shares.Any(s => s.InstallerId == userId))
+                : ListFor(userId, isInstaller: false);
         }
 
         // Called when an input of the sizing changes (an appliance, the provider, brownouts):

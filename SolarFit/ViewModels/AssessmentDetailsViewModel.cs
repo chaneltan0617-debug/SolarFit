@@ -58,7 +58,7 @@ namespace SolarFit.ViewModels
         public double? KwhConsumed { get; set; }
 
         [Required(ErrorMessage = "Enter the amount on the bill.")]
-        [Range(0, double.MaxValue, ErrorMessage = "The amount can't be negative.")]
+        [Range(typeof(decimal), "0", "9999999999999999.99", ErrorMessage = "Enter a nonnegative amount within the supported range.")]
         [Display(Name = "Amount (₱)")]
         public decimal? AmountPaid { get; set; }
     }

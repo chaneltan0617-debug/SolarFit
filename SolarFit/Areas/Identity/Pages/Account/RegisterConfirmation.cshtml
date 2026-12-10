@@ -7,7 +7,14 @@
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
         <h1 class="h3 mb-3">@ViewData["Title"]</h1>
-        <p>We sent a confirmation link to <strong>@Model.Email</strong>. Open it to activate your account, then log in.</p>
+        @if (TempData["ConfirmationDeliveryFailed"] is true)
+        {
+            <p role="alert">Your account was created, but SolarFit couldn't deliver the confirmation message. Use the link below to request another.</p>
+        }
+        else
+        {
+            <p>We sent a confirmation link to <strong>@Model.Email</strong>. Open it to activate your account, then log in.</p>
+        }
         <p><a asp-page="./ResendEmailConfirmation">Didn't get it? Resend the confirmation email.</a></p>
 
         @if (Model.IsDevelopment)

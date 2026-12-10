@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SolarFit.Data;
 using SolarFit.Models;
@@ -90,21 +91,20 @@ namespace SolarFit.Controllers
         public async Task<IActionResult> Details(int id)
         {
             var userId = CurrentUserId;
-            if (!await _access.CanViewAsync(id, userId))
-            {
-                return NotFound();
-            }
-
-            var assessment = await _context.Assessments
+            var assessment = await _access.ViewableBy(userId, User.IsInRole(AppRoles.Installer))
                 .Include(a => a.User)
                 .Include(a => a.Appliances)
                 .Include(a => a.BillRecords)
                 .Include(a => a.Shares).ThenInclude(s => s.Installer)
                 .AsSplitQuery() // one SQL query per list instead of one joined query that multiplies rows
                 .AsNoTracking()
-                .FirstAsync(a => a.Id == id);
+                .FirstOrDefaultAsync(a => a.Id == id);
+            if (assessment == null)
+            {
+                return NotFound();
+            }
 
-            var isOwner = assessment.UserId == userId;
+            var isOwner = assessment.UserId == userId && User.IsInRole(AppRoles.Owner);
             var model = new AssessmentDetailsViewModel
             {
                 Id = assessment.Id,
@@ -359,7 +359,15 @@ namespace SolarFit.Controllers
                 InstallerId = installer.Id,
                 SharedAt = DateTime.Now
             });
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (IsDuplicateKey(ex))
+            {
+                TempData["AssessmentMessage"] = $"Already shared with {installer.FullName}.";
+                return RedirectToAction(nameof(Details), null, new { id }, "sharing");
+            }
 
             TempData["AssessmentMessage"] = $"Shared with {installer.FullName}.";
             return RedirectToAction(nameof(Details), null, new { id }, "sharing");
@@ -408,7 +416,11 @@ namespace SolarFit.Controllers
                 return RedirectToAction(nameof(Details), null, new { id }, "bills");
             }
 
-            var month = DateTime.ParseExact(model.Month, "yyyy-MM", CultureInfo.InvariantCulture);
+            if (!DateTime.TryParseExact(model.Month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var month))
+            {
+                TempData["AssessmentError"] = "Choose a valid billing month.";
+                return RedirectToAction(nameof(Details), null, new { id }, "bills");
+            }
             if (month > DateTime.Today)
             {
                 TempData["AssessmentError"] = "The billing month can't be in the future.";
@@ -429,7 +441,15 @@ namespace SolarFit.Controllers
                 AmountPaid = model.AmountPaid!.Value
             });
             assessment.UpdatedAt = DateTime.Now;
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (IsDuplicateKey(ex))
+            {
+                TempData["AssessmentError"] = $"A bill for {month:MMMM yyyy} is already entered. Remove it first to change it.";
+                return RedirectToAction(nameof(Details), null, new { id }, "bills");
+            }
 
             TempData["AssessmentMessage"] = $"Bill for {month:MMMM yyyy} added.";
             return RedirectToAction(nameof(Details), null, new { id }, "bills");
@@ -483,6 +503,9 @@ namespace SolarFit.Controllers
                 assessment.ConfigurationType = null;
             }
         }
+
+        private static bool IsDuplicateKey(DbUpdateException exception)
+            => exception.InnerException is SqlException { Number: 2601 or 2627 };
 
         // The posted provider must be one we offered; a form can't be trusted to contain only
         // the dropdown's choices.

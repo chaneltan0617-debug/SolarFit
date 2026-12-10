@@ -18,7 +18,8 @@ namespace SolarFit.Data.Migrations
                 nullable: false,
                 defaultValue: new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified));
             // Existing assessments: treat their creation time as their last update.
-            migrationBuilder.Sql("UPDATE Assessments SET UpdatedAt = CreatedAt");
+            // Compile after the preceding ALTER TABLE when running the generated SQL script.
+            migrationBuilder.Sql("EXEC(N'UPDATE [Assessments] SET [UpdatedAt] = [CreatedAt]');");
         }
 
         /// <inheritdoc />

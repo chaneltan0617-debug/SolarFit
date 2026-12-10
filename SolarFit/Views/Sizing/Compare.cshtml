@@ -12,6 +12,11 @@
     </ol>
 </nav>
 
+@if (TempData["CompareError"] is string error)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
 @if (Model.IsOwner)
 {
     <partial name="_JourneySteps" model="new JourneyStepsViewModel { Current = JourneyStepsViewModel.Compare, AssessmentId = Model.AssessmentId, HasResults = true }" />
@@ -19,21 +24,42 @@
 
 <h1 class="h3 mb-1">Compare cost, savings, and payback</h1>
 <p class="small text-muted">Worked out @Model.ComputedAt.ToString("MMM d, yyyy h:mm tt") over a @Model.SystemLifeYears-year service life.</p>
+<p class="text-muted">Equipment costs use the catalog prices saved when SolarFit calculated this estimate. Actual prices vary by brand, model, and supplier and can change over time. Ask for a current quote before buying.</p>
 
-@if (Model.IsOutdated)
+@if (Model.IsOutdated || Model.HasUpdatedEquipmentPrices)
 {
-    <div class="alert alert-warning">
-        The appliances or details changed after this was worked out.
-        @(Model.IsOwner ? "Size the system again from the results page to update these figures." : "Ask the owner to size it again.")
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+            <strong>This comparison shows saved estimates.</strong>
+            @if (Model.IsOutdated)
+            {
+                <div>The appliances or assessment details have changed since sizing.</div>
+            }
+            @if (Model.HasUpdatedEquipmentPrices)
+            {
+                <div>Current catalog prices change the equipment cost for this assessment.</div>
+            }
+            @if (!Model.IsOwner)
+            {
+                <div>Ask the owner to recalculate the estimates.</div>
+            }
+        </div>
+        @if (Model.IsOwner)
+        {
+            <form asp-action="Compute" asp-route-assessmentId="@Model.AssessmentId" method="post">
+                <input type="hidden" name="returnToCompare" value="true" />
+                <button type="submit" class="btn btn-primary">Recalculate estimates</button>
+            </form>
+        }
     </div>
 }
 
 <div class="alert sf-recommend">
-    <strong>SolarFit suggests: @Model.RecommendedSetup.GetDisplayName().</strong> @Model.RecommendationReason
-    @if (Model.ChosenSetup != null && Model.ChosenSetup != Model.RecommendedSetup)
+    @if (Model.RecommendedSetup is { } recommendation)
     {
-        <div class="small mt-1">You chose @Model.ChosenSetup.Value.GetDisplayName().ToLowerInvariant(); that's fine, it's your decision.</div>
+        <strong>SolarFit suggests @recommendation.GetDisplayName().</strong>
     }
+    @Model.RecommendationReason
 </div>
 
 <div class="row g-4 mb-4">
@@ -42,6 +68,8 @@
         <div class="col-md-6 col-xxl-4">
             <div class="card h-100 border-0 shadow-sm @(setup.IsRecommended ? "sf-suggested" : "")">
                 <div class="card-body d-flex flex-column p-4">
+                    <partial name="_SetupDiagram" model="setup.Configuration" />
+
                     <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                         <h2 class="h4 mb-0">@setup.Configuration.GetDisplayName()</h2>
                         @if (setup.IsRecommended)
@@ -65,6 +93,11 @@
                             <li>@setup.InverterSummary</li>
                         }
                     </ul>
+
+                    @if (!setup.HasRequiredComponents)
+                    {
+                        <div class="alert alert-warning" role="note">Required equipment is missing from this estimate. See sizing results for details. The figures below cover the equipment SolarFit found.</div>
+                    }
 
                     <dl class="mb-3">
                         <dt>Total cost</dt>
@@ -125,7 +158,7 @@
                     }
 
                     <div class="mt-auto">
-                        @if (Model.IsOwner)
+                        @if (Model.IsOwner && !Model.IsOutdated && setup.HasRequiredComponents)
                         {
                             @if (setup.IsChosen)
                             {

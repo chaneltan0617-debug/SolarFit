@@ -61,6 +61,44 @@ namespace SolarFit.Tests
         // ---------- Load profile formulas ----------
 
         [Fact]
+        public void ValidateLoads_RejectsNonFiniteWattsAndInvalidQuantities()
+        {
+            var appliances = new List<ApplianceEntry>
+            {
+                Entry("Invalid watts", double.PositiveInfinity, 1, 4, UsagePeriod.Daytime),
+                Entry("Invalid quantity", 100, 0, 4, UsagePeriod.Daytime)
+            };
+
+            var error = Assert.Single(_sizing.ValidateLoads(appliances));
+            Assert.Contains("Invalid watts", error);
+            Assert.Contains("Invalid quantity", error);
+        }
+
+        [Fact]
+        public void PanelCount_WhenCountExceedsIntegerRange_ReportsOverflow()
+        {
+            Assert.Throws<OverflowException>(() => _sizing.PanelCount(2_200_000_000d * 550, 550));
+        }
+
+        [Fact]
+        public void ReadSnapshot_LeavesLegacyBlanksReadableAndReportsInvalidJson()
+        {
+            Assert.Empty(SizingRunService.ReadSnapshot("")!);
+            Assert.Null(SizingRunService.ReadSnapshot("{"));
+        }
+
+        [Fact]
+        public void ResultRequiresAnInverterAndABatteryForHybrid()
+        {
+            var result = new SizingResult { ConfigurationType = ConfigurationType.Hybrid, PanelComponentId = 1 };
+            Assert.False(result.HasRequiredComponents());
+            result.InverterComponentId = 2;
+            Assert.False(result.HasRequiredComponents());
+            result.BatteryComponentId = 3;
+            Assert.True(result.HasRequiredComponents());
+        }
+
+        [Fact]
         public void DailyEnergyWh_SumsWattsTimesQuantityTimesHours()
         {
             // 270 + 1,800 + 2,880 + 320 + 600 + 7,200 = 13,070 Wh

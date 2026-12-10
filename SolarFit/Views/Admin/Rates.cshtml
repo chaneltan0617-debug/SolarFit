@@ -1,0 +1,53 @@
+@model IReadOnlyList<ElectricityRate>
+@{
+    ViewData["Title"] = "Electricity rates";
+    var today = DateTime.Today;
+}
+
+<h1 class="h3">Electricity rates</h1>
+<p class="text-muted">Add a dated retail rate and export credit for each utility. New estimates use the latest rate that has taken effect.</p>
+
+@foreach (var utility in Model.GroupBy(r => r.UtilityName))
+{
+    var current = utility.FirstOrDefault(r => r.EffectiveDate <= today);
+    var latest = utility.First();
+    var scheduledIds = utility.Where(r => r.EffectiveDate > today).DistinctBy(r => r.EffectiveDate).Select(r => r.Id).ToHashSet();
+
+    <section class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <h2 class="h5 mb-0">@utility.Key</h2>
+                <a class="btn btn-outline-primary" asp-action="UpdateRate" asp-route-id="@(current?.Id ?? latest.Id)">Add rate for @utility.Key</a>
+            </div>
+            @if (current is null)
+            {
+                <p>No rate in effect yet.</p>
+            }
+            else
+            {
+                <p>Current retail <strong>@current.RetailRatePerKwh.ToString("C4")/kWh</strong> · Export credit <strong>@current.ExportCreditPerKwh.ToString("C4")/kWh</strong></p>
+            }
+            <details>
+                <summary>Rate history</summary>
+                <div class="table-responsive mt-2">
+                    <table class="table mb-0">
+                        <thead class="table-light">
+                            <tr><th scope="col">Effective date</th><th scope="col">Retail per kWh</th><th scope="col">Export credit per kWh</th><th scope="col">Status</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var rate in utility)
+                            {
+                                <tr>
+                                    <th scope="row">@rate.EffectiveDate.ToString("MMM d, yyyy")</th>
+                                    <td>@rate.RetailRatePerKwh.ToString("C4")</td>
+                                    <td>@rate.ExportCreditPerKwh.ToString("C4")</td>
+                                    <td>@(rate.Id == current?.Id ? "Current" : scheduledIds.Contains(rate.Id) ? "Scheduled" : "Superseded")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        </div>
+    </section>
+}

@@ -1,0 +1,31 @@
+@model ElectricityRateInput
+@{
+    ViewData["Title"] = "Add electricity rate";
+    var rate = (ElectricityRate)ViewData["Rate"]!;
+}
+
+<h1 class="h3">Add electricity rate</h1>
+<p class="text-muted">@rate.UtilityName. This creates a new entry in the rate history. If entries share an effective date, the most recently saved entry applies.</p>
+
+<form asp-action="UpdateRate" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="card card-body p-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="RetailRate" class="form-label"></label>
+        <input asp-for="RetailRate" class="form-control" type="number" step="0.0001" min="0" />
+        <span asp-validation-for="RetailRate" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="ExportCredit" class="form-label"></label>
+        <input asp-for="ExportCredit" class="form-control" type="number" step="0.0001" min="0" />
+        <span asp-validation-for="ExportCredit" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="EffectiveDate" class="form-label"></label>
+        <input asp-for="EffectiveDate" class="form-control" />
+        <span asp-validation-for="EffectiveDate" class="text-danger"></span>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Save rate</button>
+        <a asp-action="Rates" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

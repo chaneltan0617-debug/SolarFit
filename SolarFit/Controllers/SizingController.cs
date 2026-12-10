@@ -45,22 +45,28 @@ namespace SolarFit.Controllers
         [HttpPost("compute/{assessmentId:int}")]
         [Authorize(Roles = AppRoles.Owner)]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Compute([FromRoute] int assessmentId)
+        public async Task<IActionResult> Compute([FromRoute] int assessmentId, [FromForm] bool returnToCompare = false)
         {
-            if (await _access.FindOwnedAsync(assessmentId, CurrentUserId) == null)
+            if (!await _access.ListFor(CurrentUserId, isInstaller: false).AnyAsync(a => a.Id == assessmentId))
             {
                 return NotFound();
             }
 
-            var errors = await _runner.RunAsync(assessmentId);
+            var errors = await _runner.RunAsync(assessmentId, CurrentUserId);
             if (errors.Count > 0)
             {
+                if (returnToCompare)
+                {
+                    TempData["CompareError"] = string.Join(" ", errors);
+                    return RedirectToAction(nameof(Compare), new { assessmentId });
+                }
+
                 // Shown on the Details page, where the owner can fix the appliance list.
                 TempData["SizingErrors"] = string.Join("\n", errors);
                 return RedirectToAction("Details", "Assessment", new { id = assessmentId });
             }
 
-            return RedirectToAction(nameof(Result), new { assessmentId });
+            return RedirectToAction(returnToCompare ? nameof(Compare) : nameof(Result), new { assessmentId });
         }
 
         // GET /sizing/result/5
@@ -68,16 +74,16 @@ namespace SolarFit.Controllers
         public async Task<IActionResult> Result(int assessmentId)
         {
             var userId = CurrentUserId;
-            if (!await _access.CanViewAsync(assessmentId, userId))
+            var assessment = await _access.ViewableBy(userId, User.IsInRole(AppRoles.Installer))
+                .Include(a => a.Appliances)
+                .Include(a => a.BillRecords)
+                .AsSplitQuery()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(a => a.Id == assessmentId);
+            if (assessment == null)
             {
                 return NotFound();
             }
-
-            var assessment = await _context.Assessments
-                .Include(a => a.Appliances)
-                .Include(a => a.BillRecords)
-                .AsNoTracking()
-                .FirstAsync(a => a.Id == assessmentId);
 
             var results = await _context.SizingResults
                 .Include(r => r.PanelComponent)
@@ -96,14 +102,16 @@ namespace SolarFit.Controllers
             // All setups share the same load profile and parameter snapshot.
             var first = results[0];
             var snapshot = SizingRunService.ReadSnapshot(first.ParametersSnapshot);
+            if (snapshot == null) return UnreadableResults(assessmentId);
             decimal Assumption(string key) => snapshot.FirstOrDefault(s => s.Key == key)?.Value ?? 0;
 
             var model = new SizingResultPageViewModel
             {
                 AssessmentId = assessment.Id,
                 Name = assessment.Name,
-                IsOwner = assessment.UserId == userId,
+                IsOwner = assessment.UserId == userId && User.IsInRole(AppRoles.Owner),
                 IsOutdated = assessment.Status == AssessmentStatus.Outdated,
+                HasUpdatedEquipmentPrices = results.Any(EquipmentPriceChanged),
                 HasGridConnection = assessment.HasGridConnection,
                 ComputedAt = first.ComputedAt,
                 DailyEnergyWh = first.DailyEnergyWh,
@@ -197,24 +205,17 @@ namespace SolarFit.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Components([FromRoute] int assessmentId, [Bind(Prefix = "ComponentChoice")] ComponentChoiceViewModel model)
         {
-            var assessment = await _access.FindOwnedAsync(assessmentId, CurrentUserId);
-            if (assessment == null)
+            if (!await _access.ListFor(CurrentUserId, isInstaller: false).AnyAsync(a => a.Id == assessmentId))
             {
                 return NotFound();
             }
 
-            // The posted IDs must be real panels / batteries (blank means "let SolarFit choose").
-            if ((model.SelectedPanelId != null && !await IsTypeAsync(model.SelectedPanelId.Value, ComponentType.Panel)) ||
-                (model.SelectedBatteryId != null && !await IsTypeAsync(model.SelectedBatteryId.Value, ComponentType.Battery)))
+            if (!ModelState.IsValid)
             {
                 return BadRequest();
             }
 
-            assessment.SelectedPanelId = model.SelectedPanelId;
-            assessment.SelectedBatteryId = model.SelectedBatteryId;
-            await _context.SaveChangesAsync();
-
-            var errors = await _runner.RunAsync(assessmentId);
+            var errors = await _runner.RunAsync(assessmentId, CurrentUserId, (model.SelectedPanelId, model.SelectedBatteryId));
             if (errors.Count > 0)
             {
                 TempData["SizingErrors"] = string.Join("\n", errors);
@@ -230,12 +231,13 @@ namespace SolarFit.Controllers
         public async Task<IActionResult> Compare(int assessmentId)
         {
             var userId = CurrentUserId;
-            if (!await _access.CanViewAsync(assessmentId, userId))
+            var assessment = await _access.ViewableBy(userId, User.IsInRole(AppRoles.Installer))
+                .AsNoTracking().FirstOrDefaultAsync(a => a.Id == assessmentId);
+            if (assessment == null)
             {
                 return NotFound();
             }
 
-            var assessment = await _context.Assessments.AsNoTracking().FirstAsync(a => a.Id == assessmentId);
             var results = await _context.SizingResults
                 .Include(r => r.PanelComponent)
                 .Include(r => r.BatteryComponent)
@@ -255,8 +257,10 @@ namespace SolarFit.Controllers
             var order = SizingService.ApplicableConfigurations(true).ToList();
             results = results.OrderBy(r => order.IndexOf(r.ConfigurationType)).ToList();
             var first = results[0];
-            var lifeYears = (int)(SizingRunService.ReadSnapshot(first.ParametersSnapshot)
-                .FirstOrDefault(s => s.Key == ParameterKeys.SystemLifeYears)?.Value ?? 0);
+            var snapshot = SizingRunService.ReadSnapshot(first.ParametersSnapshot);
+            if (snapshot == null) return UnreadableResults(assessmentId);
+            var lifeYears = (int)(snapshot
+                .FirstOrDefault(s => s.Key == ParameterKeys.SystemLifeYears)?.Value ?? first.Projections.Count);
 
             // BR-08 and the recommendation compare the setups' paybacks (FinancialService rules).
             var summaries = results.Select(r => new SetupSummary
@@ -266,20 +270,24 @@ namespace SolarFit.Controllers
                 TotalCost = r.TotalCost,
                 FinalPosition = r.Projections.OrderBy(p => p.Year).LastOrDefault()?.CumulativePosition ?? -r.TotalCost
             }).ToList();
-            var gridTiedPayback = summaries.FirstOrDefault(s => s.Configuration == ConfigurationType.GridTied)?.PaybackYear;
-            var recommendation = _finance.Recommend(assessment.HasGridConnection, assessment.BrownoutFrequency, summaries);
+            var completeSetups = summaries.Where((_, index) => results[index].HasRequiredComponents()).ToList();
+            var gridTiedPayback = completeSetups.FirstOrDefault(s => s.Configuration == ConfigurationType.GridTied)?.PaybackYear;
+            var recommendation = completeSetups.Count == 0
+                ? null
+                : _finance.Recommend(assessment.HasGridConnection, assessment.BrownoutFrequency, completeSetups);
 
             var model = new ComparisonPageViewModel
             {
                 AssessmentId = assessment.Id,
                 Name = assessment.Name,
-                IsOwner = assessment.UserId == userId,
+                IsOwner = assessment.UserId == userId && User.IsInRole(AppRoles.Owner),
                 IsOutdated = assessment.Status == AssessmentStatus.Outdated,
+                HasUpdatedEquipmentPrices = results.Any(EquipmentPriceChanged),
                 HasGridConnection = assessment.HasGridConnection,
                 ComputedAt = first.ComputedAt,
                 ChosenSetup = assessment.ConfigurationType,
-                RecommendedSetup = recommendation.Configuration,
-                RecommendationReason = recommendation.Reason,
+                RecommendedSetup = recommendation?.Configuration,
+                RecommendationReason = recommendation?.Reason ?? "The catalog couldn't provide all the required equipment for any setup.",
                 RateUtilityName = first.RateUtilityName,
                 RetailRatePerKwh = first.RetailRatePerKwh,
                 ExportCreditPerKwh = first.ExportCreditPerKwh,
@@ -300,8 +308,11 @@ namespace SolarFit.Controllers
                     FirstYearGenerationKwh = r.FirstYearGenerationKwh,
                     FirstYearSelfConsumedKwh = r.FirstYearSelfConsumedKwh,
                     FirstYearExportedKwh = r.FirstYearExportedKwh,
-                    NotJustifiedReason = _finance.BatteryNotJustifiedReason(summaries[i], gridTiedPayback, assessment.HasGridConnection, lifeYears),
-                    IsRecommended = r.ConfigurationType == recommendation.Configuration,
+                    HasRequiredComponents = r.HasRequiredComponents(),
+                    NotJustifiedReason = r.HasRequiredComponents()
+                        ? _finance.BatteryNotJustifiedReason(summaries[i], gridTiedPayback, assessment.HasGridConnection, lifeYears)
+                        : null,
+                    IsRecommended = r.ConfigurationType == recommendation?.Configuration,
                     IsChosen = r.ConfigurationType == assessment.ConfigurationType,
                     Years = r.Projections.OrderBy(p => p.Year).Select(p => new ProjectionRowViewModel
                     {
@@ -331,10 +342,16 @@ namespace SolarFit.Controllers
 
             // Only a setup that was actually sized for this place can be chosen
             // (an unknown value fails model binding and is refused too).
-            if (!ModelState.IsValid ||
-                !await _context.SizingResults.AnyAsync(r => r.AssessmentId == assessmentId && r.ConfigurationType == configuration))
+            if (!ModelState.IsValid)
             {
                 return BadRequest();
+            }
+            var result = await _context.SizingResults.AsNoTracking()
+                .FirstOrDefaultAsync(r => r.AssessmentId == assessmentId && r.ConfigurationType == configuration);
+            if (assessment.Status != AssessmentStatus.Computed || result == null || !result.HasRequiredComponents())
+            {
+                TempData["CompareError"] = "Size the assessment again and choose a setup with all required equipment.";
+                return RedirectToAction(nameof(Compare), new { assessmentId });
             }
 
             assessment.ConfigurationType = configuration;
@@ -345,9 +362,22 @@ namespace SolarFit.Controllers
             return RedirectToAction(nameof(Compare), new { assessmentId });
         }
 
-        private async Task<bool> IsTypeAsync(int componentId, ComponentType type)
+        private IActionResult UnreadableResults(int assessmentId)
         {
-            return await _context.Components.AnyAsync(c => c.Id == componentId && c.Type == type);
+            TempData["SizingErrors"] = "SolarFit couldn't read the saved assumptions. Run sizing again to refresh them, or ask the assessment owner to do so.";
+            return RedirectToAction("Details", "Assessment", new { id = assessmentId });
+        }
+
+        private bool EquipmentPriceChanged(SizingResult result)
+        {
+            return result.EquipmentCost != _finance.EquipmentCost(new FinancialRequest
+            {
+                Panel = result.PanelComponent,
+                PanelCount = result.PanelCount,
+                Battery = result.BatteryComponent,
+                BatteryCount = result.BatteryCount,
+                Inverter = result.InverterComponent
+            });
         }
 
         private async Task FillComponentOptionsAsync(ComponentChoiceViewModel model)

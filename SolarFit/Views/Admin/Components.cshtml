@@ -1,0 +1,28 @@
+@model IReadOnlyList<Component>
+@{
+    ViewData["Title"] = "Component catalog";
+}
+
+<h1 class="h3">Component catalog</h1>
+<p class="text-muted">Unit prices vary by brand, model, and supplier and can change over time. Update each model’s catalog price using a current supplier quote. SolarFit records price changes and uses the latest saved prices when an assessment is sized again.</p>
+
+<div class="card table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr><th scope="col">Component</th><th scope="col">Type</th><th scope="col">Rating</th><th scope="col">Unit price</th><th scope="col">Availability</th><th scope="col">Action</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <th scope="row">@item.Brand @item.Model</th>
+                    <td>@item.Type</td>
+                    <td>@item.RatingValue.ToString("N2") @item.RatingUnit</td>
+                    <td>@item.UnitPrice.ToString("C2")</td>
+                    <td>@(item.IsActive ? "Available" : "Inactive")</td>
+                    <td><a class="btn btn-sm btn-outline-primary" asp-action="EditComponent" asp-route-id="@item.Id" aria-label="Edit @item.Brand @item.Model">Edit</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

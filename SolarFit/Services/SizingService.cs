@@ -20,7 +20,7 @@ namespace SolarFit.Services
         private const double Percent = 100;
 
         // Ceiling with a tiny tolerance, so 7.0000000001 (a floating-point artefact) rounds to 7, not 8.
-        private static int CeilingCount(double value) => (int)Math.Ceiling(value - 1e-9);
+        private static int CeilingCount(double value) => checked((int)Math.Ceiling(value - 1e-9));
 
         private static double Watts(ApplianceEntry e) => e.Watts ?? 0;
         private static double Hours(ApplianceEntry e) => e.HoursPerDay ?? 0;
@@ -44,10 +44,18 @@ namespace SolarFit.Services
                 errors.Add("Fill in the watts and hours per day for: " + string.Join(", ", incomplete) + ".");
             }
 
-            var outOfRange = appliances.Where(e => e.HoursPerDay is < 0 or > 24).Select(e => e.Name).ToList();
+            var outOfRange = appliances.Where(e => e.HoursPerDay is double hours &&
+                (!double.IsFinite(hours) || hours < 0 || hours > 24)).Select(e => e.Name).ToList();
             if (outOfRange.Count > 0)
             {
                 errors.Add("Hours per day must be between 0 and 24 for: " + string.Join(", ", outOfRange) + ".");
+            }
+
+            var invalidLoad = appliances.Where(e => e.Quantity < 1 ||
+                (e.Watts is double watts && (!double.IsFinite(watts) || watts <= 0))).Select(e => e.Name).ToList();
+            if (invalidLoad.Count > 0)
+            {
+                errors.Add("Enter positive watts and quantities for: " + string.Join(", ", invalidLoad) + ".");
             }
 
             return errors;
@@ -138,7 +146,7 @@ namespace SolarFit.Services
             {
                 return 1;
             }
-            return Math.Max(1, (int)Math.Round(p.SystemVoltage / battery.NominalVoltage.Value));
+            return Math.Max(1, checked((int)Math.Round(p.SystemVoltage / battery.NominalVoltage.Value)));
         }
 
         // Whole series strings of the chosen battery that together hold at least the required Wh.
@@ -150,7 +158,7 @@ namespace SolarFit.Services
             }
             var inSeries = BatteryUnitsInSeries(battery, p);
             var strings = CeilingCount(requiredWh / (battery.RatingValue * inSeries));
-            return strings * inSeries;
+            return checked(strings * inSeries);
         }
 
         // ---------- Inverter ----------

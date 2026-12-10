@@ -24,32 +24,37 @@ namespace SolarFit.Services
         private readonly ISizingService _sizing;
         private readonly IFinancialService _finance;
         private readonly ParameterService _parameters;
+        private readonly ILogger<SamplePreviewService> _logger;
 
-        public SamplePreviewService(SolarFitContext context, ISizingService sizing, IFinancialService finance, ParameterService parameters)
+        public SamplePreviewService(SolarFitContext context, ISizingService sizing, IFinancialService finance, ParameterService parameters, ILogger<SamplePreviewService> logger)
         {
             _context = context;
             _sizing = sizing;
             _finance = finance;
             _parameters = parameters;
+            _logger = logger;
         }
 
         public async Task<SamplePreview?> BuildAsync()
         {
-            var values = await _context.SystemParameters.AsNoTracking().ToDictionaryAsync(p => p.Key, p => p.Value);
-            SizingParameters sizingParameters;
-            FinancialParameters financeParameters;
-            double backupHours;
             try
             {
-                sizingParameters = SizingParameters.FromValues(values);
-                financeParameters = FinancialParameters.FromValues(values);
-                // The example household says brownouts happen "sometimes".
-                backupHours = await _parameters.GetBackupHoursAsync(BrownoutFrequency.Sometimes);
+                return await BuildPreviewAsync();
             }
-            catch (InvalidOperationException)
+            catch (Exception ex) when (ex is OverflowException or InvalidOperationException)
             {
+                _logger.LogWarning(ex, "The landing-page estimate could not be calculated with the current reference data.");
                 return null;
             }
+        }
+
+        private async Task<SamplePreview?> BuildPreviewAsync()
+        {
+            var values = await _context.SystemParameters.AsNoTracking().ToDictionaryAsync(p => p.Key, p => p.Value);
+            var sizingParameters = SizingParameters.FromValues(values);
+            var financeParameters = FinancialParameters.FromValues(values);
+            // The example household says brownouts happen "sometimes".
+            var backupHours = await _parameters.GetBackupHoursAsync(BrownoutFrequency.Sometimes);
 
             // The sample utility's rate in force today, or any utility's if it isn't in the list.
             var rate = await _context.ElectricityRates.AsNoTracking()
@@ -57,6 +62,7 @@ namespace SolarFit.Services
                 .OrderByDescending(r => r.UtilityName == SeedData.SampleUtilityName)
                 .ThenBy(r => r.UtilityName)
                 .ThenByDescending(r => r.EffectiveDate)
+                .ThenByDescending(r => r.Id)
                 .FirstOrDefaultAsync();
 
             var components = await _context.Components.AsNoTracking().Where(c => c.IsActive).ToListAsync();
@@ -80,7 +86,8 @@ namespace SolarFit.Services
                     Batteries = components.Where(c => c.Type == ComponentType.Battery).ToList(),
                     Inverters = components.Where(c => c.Type == ComponentType.Inverter).ToList()
                 });
-                if (!sizing.IsApplicable)
+                if (!sizing.IsApplicable || sizing.Panel == null || sizing.Inverter == null ||
+                    (configuration != ConfigurationType.GridTied && sizing.Battery == null))
                 {
                     continue;
                 }

@@ -56,6 +56,18 @@ namespace SolarFit.Tests
 
         // ---------- Energy ----------
 
+        [Theory]
+        [InlineData(0)]
+        [InlineData(3.5)]
+        [InlineData(101)]
+        public void FinancialParameters_RejectsInvalidServiceLife(double years)
+        {
+            var values = SolarFit.Data.SeedData.Parameters().ToDictionary(item => item.Key, item => item.Value);
+            values[ParameterKeys.SystemLifeYears] = (decimal)years;
+
+            Assert.Throws<InvalidOperationException>(() => FinancialParameters.FromValues(values));
+        }
+
         [Fact]
         public void AnnualGenerationKwh_FollowsTheSpecFormula()
         {

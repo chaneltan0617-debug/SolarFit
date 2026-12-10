@@ -56,7 +56,9 @@
                 method: 'POST',
                 body: new FormData(form) // includes the anti-forgery token
             });
-            if (response.ok) {
+            if (response.redirected) {
+                showErrors({ '': ['Your sign-in or access changed. Reload this page before trying again.'] });
+            } else if (response.ok) {
                 const html = await response.text();
                 if (editingRow) {
                     editingRow.outerHTML = html;
@@ -65,7 +67,7 @@
                 }
                 resetForm();
                 updateAssessmentState(true);
-            } else if (response.status === 400) {
+            } else if (response.status === 400 && response.headers.get('content-type')?.includes('application/json')) {
                 showErrors(await response.json());
             } else {
                 showErrors({ '': ['Something went wrong. Please reload the page and try again.'] });
@@ -143,7 +145,9 @@
                 method: 'POST',
                 body: new URLSearchParams({ __RequestVerificationToken: token() })
             });
-            if (response.ok) {
+            if (response.redirected) {
+                showErrors({ '': ['Your sign-in or access changed. Reload this page before trying again.'] });
+            } else if (response.ok) {
                 if (row === editingRow) {
                     resetForm();
                 }

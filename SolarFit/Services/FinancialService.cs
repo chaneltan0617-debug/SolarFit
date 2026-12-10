@@ -4,6 +4,7 @@ namespace SolarFit.Services
 {
     public interface IFinancialService
     {
+        decimal EquipmentCost(FinancialRequest request);
         FinancialOutcome Project(FinancialRequest request);
         string? BatteryNotJustifiedReason(SetupSummary setup, int? gridTiedPaybackYear, bool hasGridConnection, int systemLifeYears);
         Recommendation Recommend(bool hasGridConnection, BrownoutFrequency? brownouts, IReadOnlyList<SetupSummary> setups);

@@ -1,0 +1,26 @@
+@model ComponentPriceInput
+@{
+    ViewData["Title"] = "Edit component";
+    var item = (Component)ViewData["Item"]!;
+}
+
+<h1 class="h3">Edit component</h1>
+<p class="text-muted">@item.Brand @item.Model · @item.RatingValue @item.RatingUnit</p>
+
+<form asp-action="EditComponent" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="card card-body p-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="UnitPrice" class="form-label"></label>
+        <input asp-for="UnitPrice" class="form-control" type="number" step="0.01" min="0" aria-describedby="price-help" />
+        <div id="price-help" class="form-text">Enter the quoted price for one unit of this exact model in Philippine pesos. Keep the supplier name and quote date for reference.</div>
+        <span asp-validation-for="UnitPrice" class="text-danger"></span>
+    </div>
+    <div class="form-check mb-3">
+        <input asp-for="IsActive" class="form-check-input" />
+        <label asp-for="IsActive" class="form-check-label"></label>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Save changes</button>
+        <a asp-action="Components" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

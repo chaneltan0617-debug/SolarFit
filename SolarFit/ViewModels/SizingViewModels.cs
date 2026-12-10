@@ -13,6 +13,7 @@ namespace SolarFit.ViewModels
         public string Name { get; set; } = string.Empty;
         public bool IsOwner { get; set; }
         public bool IsOutdated { get; set; }
+        public bool HasUpdatedEquipmentPrices { get; set; }
         public bool HasGridConnection { get; set; }
         public DateTime ComputedAt { get; set; }
 
@@ -107,10 +108,11 @@ namespace SolarFit.ViewModels
         public string Name { get; set; } = string.Empty;
         public bool IsOwner { get; set; }
         public bool IsOutdated { get; set; }
+        public bool HasUpdatedEquipmentPrices { get; set; }
         public bool HasGridConnection { get; set; }
         public DateTime ComputedAt { get; set; }
         public ConfigurationType? ChosenSetup { get; set; }
-        public ConfigurationType RecommendedSetup { get; set; }
+        public ConfigurationType? RecommendedSetup { get; set; }
         public string RecommendationReason { get; set; } = string.Empty;
         public string? RateUtilityName { get; set; }
         public decimal? RetailRatePerKwh { get; set; }
@@ -141,6 +143,7 @@ namespace SolarFit.ViewModels
         // BR-08: why a battery setup isn't financially justified, or null.
         public string? NotJustifiedReason { get; set; }
         public bool IsRecommended { get; set; }
+        public bool HasRequiredComponents { get; set; }
         public bool IsChosen { get; set; }
 
         public List<ProjectionRowViewModel> Years { get; set; } = new();

@@ -1,0 +1,33 @@
+@model ApplianceReferenceInput
+@{
+    ViewData["Title"] = "Edit appliance reference";
+}
+
+<h1 class="h3">Edit appliance reference</h1>
+
+<form asp-action="EditAppliance" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" class="card card-body p-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Category" class="form-label"></label>
+        <input asp-for="Category" class="form-control" />
+        <span asp-validation-for="Category" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="TypicalWatts" class="form-label"></label>
+        <input asp-for="TypicalWatts" class="form-control" type="number" step="any" min="0.1" />
+        <span asp-validation-for="TypicalWatts" class="text-danger"></span>
+    </div>
+    <div class="form-check mb-3">
+        <input asp-for="IsMotorLoad" class="form-check-input" />
+        <label asp-for="IsMotorLoad" class="form-check-label"></label>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">Save changes</button>
+        <a asp-action="Appliances" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>

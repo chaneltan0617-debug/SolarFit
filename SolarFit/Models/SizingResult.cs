@@ -7,6 +7,9 @@ namespace SolarFit.Models
     // Battery fields are 0 for grid-tied systems.
     public class SizingResult
     {
+        public bool HasRequiredComponents() => PanelComponentId.HasValue && InverterComponentId.HasValue &&
+            (ConfigurationType == Models.ConfigurationType.GridTied || BatteryComponentId.HasValue);
+
         public int Id { get; set; }
 
         public int AssessmentId { get; set; }

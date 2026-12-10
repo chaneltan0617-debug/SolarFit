@@ -37,6 +37,12 @@ namespace SolarFit.Services
 
             double Value(string key) => (double)values[key];
 
+            var lifeYears = values[ParameterKeys.SystemLifeYears];
+            if (lifeYears is < 1 or > 100 || lifeYears != decimal.Truncate(lifeYears))
+            {
+                throw new InvalidOperationException("System life must be a whole number from 1 to 100 years. Ask an administrator to review the sizing assumptions.");
+            }
+
             return new FinancialParameters
             {
                 PeakSunHours = Value(ParameterKeys.PeakSunHours),
@@ -45,7 +51,7 @@ namespace SolarFit.Services
                 RateEscalationPercent = Value(ParameterKeys.RateEscalation),
                 MaintenancePercent = Value(ParameterKeys.MaintenancePercent),
                 InstallationCostPercent = Value(ParameterKeys.InstallationCostPercent),
-                SystemLifeYears = (int)values[ParameterKeys.SystemLifeYears],
+                SystemLifeYears = (int)lifeYears,
                 ContinuousDaytimeShare = Value(ParameterKeys.ContinuousDaytimeShare),
                 BatteryEfficiency = Value(ParameterKeys.BatteryEfficiency),
                 InverterEfficiency = Value(ParameterKeys.InverterEfficiency)

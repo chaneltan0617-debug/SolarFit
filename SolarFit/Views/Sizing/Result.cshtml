@@ -37,6 +37,14 @@
     </div>
 }
 
+@if (Model.HasUpdatedEquipmentPrices)
+{
+    <div class="alert alert-warning">
+        <strong>Equipment costs have changed in the catalog.</strong>
+        @(Model.IsOwner ? "Click \"Size again\" to use the current prices." : "Ask the owner to size it again.")
+    </div>
+}
+
 <section class="sf-sizing-overview mb-4" aria-labelledby="sizing-overview">
     <h2 class="h3 mb-2" id="sizing-overview">Your results at a glance</h2>
     <p>These estimates use the appliances and daily hours in your assessment.</p>

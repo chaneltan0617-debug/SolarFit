@@ -34,11 +34,17 @@ namespace SolarFit.Services
         // "Rarely" (or no grid connection) means no backup is needed.
         public async Task<double> GetBackupHoursAsync(BrownoutFrequency? frequency)
         {
+            var key = BackupHoursKey(frequency);
+            return key == null ? 0 : (double)await GetValueAsync(key);
+        }
+
+        public static string? BackupHoursKey(BrownoutFrequency? frequency)
+        {
             return frequency switch
             {
-                BrownoutFrequency.Sometimes => (double)await GetValueAsync(ParameterKeys.BackupHoursSometimes),
-                BrownoutFrequency.Often => (double)await GetValueAsync(ParameterKeys.BackupHoursOften),
-                _ => 0
+                BrownoutFrequency.Sometimes => ParameterKeys.BackupHoursSometimes,
+                BrownoutFrequency.Often => ParameterKeys.BackupHoursOften,
+                _ => null
             };
         }
     }

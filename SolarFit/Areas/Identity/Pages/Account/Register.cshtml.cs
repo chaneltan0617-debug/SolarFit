@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using SolarFit.Data;
 using SolarFit.Models;
 
 namespace SolarFit.Areas.Identity.Pages.Account
@@ -19,17 +21,20 @@ namespace SolarFit.Areas.Identity.Pages.Account
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly ILogger<RegisterModel> _logger;
         private readonly IEmailSender _emailSender;
+        private readonly SolarFitContext _context;
 
         public RegisterModel(
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             ILogger<RegisterModel> logger,
-            IEmailSender emailSender)
+            IEmailSender emailSender,
+            SolarFitContext context)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _logger = logger;
             _emailSender = emailSender;
+            _context = context;
         }
 
         [BindProperty]
@@ -72,7 +77,8 @@ namespace SolarFit.Areas.Identity.Pages.Account
 
         public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
         {
-            returnUrl ??= Url.Content("~/");
+            returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl! : Url.Content("~/");
+            ReturnUrl = returnUrl;
             if (!ModelState.IsValid)
             {
                 return Page();
@@ -86,19 +92,35 @@ namespace SolarFit.Areas.Identity.Pages.Account
                 Location = string.IsNullOrWhiteSpace(Input.Location) ? null : Input.Location.Trim()
             };
 
-            // CreateAsync hashes the password; the plain text is never stored.
-            var result = await _userManager.CreateAsync(user, Input.Password);
-            if (!result.Succeeded)
+            try
             {
-                foreach (var error in result.Errors)
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+                var result = await _userManager.CreateAsync(user, Input.Password);
+                if (!result.Succeeded)
                 {
-                    ModelState.AddModelError(string.Empty, error.Description);
+                    foreach (var error in result.Errors)
+                    {
+                        ModelState.AddModelError(string.Empty, error.Description);
+                    }
+                    return Page();
                 }
+
+                result = await _userManager.AddToRoleAsync(user, AppRoles.Owner);
+                if (!result.Succeeded)
+                {
+                    _logger.LogWarning("Owner role assignment failed during registration: {Errors}", string.Join(", ", result.Errors.Select(e => e.Code)));
+                    ModelState.AddModelError(string.Empty, "SolarFit couldn't set up your account. Please try again.");
+                    return Page();
+                }
+                await transaction.CommitAsync();
+            }
+            catch (Exception ex) when (ex is System.Data.Common.DbException or DbUpdateException)
+            {
+                _logger.LogError(ex, "Could not save the new SolarFit account.");
+                ModelState.AddModelError(string.Empty, "SolarFit couldn't save your account. Please try again.");
                 return Page();
             }
 
-            // Self-registration always yields an Owner; Installer is granted by an administrator.
-            await _userManager.AddToRoleAsync(user, AppRoles.Owner);
             _logger.LogInformation("User {UserId} registered as {Role}.", user.Id, AppRoles.Owner);
 
             var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
@@ -109,8 +131,21 @@ namespace SolarFit.Areas.Identity.Pages.Account
                 values: new { area = "Identity", userId = user.Id, code, returnUrl },
                 protocol: Request.Scheme)!;
 
-            await _emailSender.SendEmailAsync(Input.Email, "Confirm your SolarFit account",
-                $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+            try
+            {
+                await _emailSender.SendEmailAsync(Input.Email, "Confirm your SolarFit account",
+                    $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogError(ex, "Could not save the confirmation message for user {UserId}.", user.Id);
+                if (_userManager.Options.SignIn.RequireConfirmedAccount)
+                {
+                    TempData[RegisterConfirmationModel.EmailKey] = Input.Email;
+                    TempData["ConfirmationDeliveryFailed"] = true;
+                    return RedirectToPage("RegisterConfirmation");
+                }
+            }
 
             if (_userManager.Options.SignIn.RequireConfirmedAccount)
             {

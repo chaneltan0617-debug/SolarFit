@@ -1,3 +1,5 @@
+using System.Data;
+using System.Data.Common;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SolarFit.Data;
@@ -13,20 +15,51 @@ namespace SolarFit.Services
         private readonly SolarFitContext _context;
         private readonly ISizingService _sizing;
         private readonly IFinancialService _finance;
+        private readonly ILogger<SizingRunService> _logger;
 
-        public SizingRunService(SolarFitContext context, ISizingService sizing, IFinancialService finance)
+        public SizingRunService(SolarFitContext context, ISizingService sizing, IFinancialService finance, ILogger<SizingRunService> logger)
         {
             _context = context;
             _sizing = sizing;
             _finance = finance;
+            _logger = logger;
         }
 
         // Returns the problems that stopped the sizing, or an empty list when results were saved.
-        public async Task<List<string>> RunAsync(int assessmentId)
+        public async Task<List<string>> RunAsync(int assessmentId, string ownerId, (int? PanelId, int? BatteryId)? choices = null)
+        {
+            try
+            {
+                // Read the inputs and replace the results in the same transaction.
+                await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+                var errors = await SaveResultsAsync(assessmentId, ownerId, choices);
+                if (errors.Count == 0)
+                {
+                    await transaction.CommitAsync();
+                }
+                return errors;
+            }
+            catch (OverflowException ex)
+            {
+                _logger.LogWarning(ex, "Sizing inputs exceeded the calculation range for assessment {AssessmentId}.", assessmentId);
+                return new List<string> { "The appliance loads or pricing assumptions produced values outside the supported range. Check your appliance entries and ask an administrator to review the reference values." };
+            }
+            catch (Exception ex) when (ex is DbException or DbUpdateException)
+            {
+                _logger.LogError(ex, "Could not save sizing results for assessment {AssessmentId}.", assessmentId);
+                return new List<string> { "SolarFit couldn't save the new results. Open the assessment and try sizing again. If this repeats, ask an administrator to review it." };
+            }
+        }
+
+        private async Task<List<string>> SaveResultsAsync(int assessmentId, string ownerId, (int? PanelId, int? BatteryId)? choices)
         {
             var assessment = await _context.Assessments
                 .Include(a => a.Appliances)
-                .FirstAsync(a => a.Id == assessmentId);
+                .FirstOrDefaultAsync(a => a.Id == assessmentId && a.UserId == ownerId);
+            if (assessment == null)
+            {
+                return new List<string> { "This assessment is no longer available." };
+            }
             var appliances = assessment.Appliances.ToList();
 
             var errors = _sizing.ValidateLoads(appliances);
@@ -40,10 +73,20 @@ namespace SolarFit.Services
             var values = parameterRows.ToDictionary(p => p.Key, p => p.Value);
             SizingParameters parameters;
             FinancialParameters financeParameters;
+            double backupHours = 0;
             try
             {
                 parameters = SizingParameters.FromValues(values);
                 financeParameters = FinancialParameters.FromValues(values);
+                var backupKey = assessment.HasGridConnection ? ParameterService.BackupHoursKey(assessment.BrownoutFrequency) : null;
+                if (backupKey != null)
+                {
+                    if (!values.TryGetValue(backupKey, out var hours))
+                    {
+                        return new List<string> { $"The sizing assumption '{backupKey}' is missing. Ask an administrator to restore it." };
+                    }
+                    backupHours = (double)hours;
+                }
             }
             catch (InvalidOperationException ex)
             {
@@ -57,6 +100,7 @@ namespace SolarFit.Services
                 rate = await _context.ElectricityRates.AsNoTracking()
                     .Where(r => r.UtilityName == assessment.UtilityName && r.EffectiveDate <= DateTime.Today)
                     .OrderByDescending(r => r.EffectiveDate)
+                    .ThenByDescending(r => r.Id)
                     .FirstOrDefaultAsync();
                 if (rate == null)
                 {
@@ -71,8 +115,18 @@ namespace SolarFit.Services
             var components = await _context.Components.AsNoTracking()
                 .Where(c => c.IsActive || c.Id == assessment.SelectedPanelId || c.Id == assessment.SelectedBatteryId)
                 .ToListAsync();
-            var panels = components.Where(c => c.Type == ComponentType.Panel).ToList();
-            var batteries = components.Where(c => c.Type == ComponentType.Battery).ToList();
+            if (choices is { } selection)
+            {
+                if ((selection.PanelId is int panelId && !components.Any(c => c.Id == panelId && c.Type == ComponentType.Panel)) ||
+                    (selection.BatteryId is int batteryId && !components.Any(c => c.Id == batteryId && c.Type == ComponentType.Battery)))
+                {
+                    return new List<string> { "A selected component is unavailable. Choose a different model and try again." };
+                }
+                assessment.SelectedPanelId = selection.PanelId;
+                assessment.SelectedBatteryId = selection.BatteryId;
+            }
+            var panels = components.Where(c => c.Type == ComponentType.Panel && (c.IsActive || c.Id == assessment.SelectedPanelId)).ToList();
+            var batteries = components.Where(c => c.Type == ComponentType.Battery && (c.IsActive || c.Id == assessment.SelectedBatteryId)).ToList();
             var inverters = components.Where(c => c.Type == ComponentType.Inverter && c.IsActive).ToList();
 
             if (panels.Count == 0)
@@ -85,7 +139,7 @@ namespace SolarFit.Services
                 {
                     Configuration = configuration,
                     Appliances = appliances,
-                    BackupHours = assessment.BackupHours,
+                    BackupHours = backupHours,
                     Parameters = parameters,
                     Panels = panels,
                     Batteries = batteries,
@@ -178,6 +232,11 @@ namespace SolarFit.Services
                 });
             }
 
+            assessment.BackupHours = backupHours;
+            if (assessment.ConfigurationType is { } chosen && outcomes.All(o => o.Configuration != chosen))
+            {
+                assessment.ConfigurationType = null;
+            }
             assessment.Status = AssessmentStatus.Computed;
             assessment.UpdatedAt = computedAt;
             await _context.SaveChangesAsync();
@@ -185,11 +244,18 @@ namespace SolarFit.Services
         }
 
         // Reads a stored snapshot back into rows for the "assumptions" panel.
-        public static List<ParameterSnapshotItem> ReadSnapshot(string json)
+        public static List<ParameterSnapshotItem>? ReadSnapshot(string json)
         {
-            return string.IsNullOrWhiteSpace(json)
-                ? new List<ParameterSnapshotItem>()
-                : JsonSerializer.Deserialize<List<ParameterSnapshotItem>>(json) ?? new List<ParameterSnapshotItem>();
+            try
+            {
+                return string.IsNullOrWhiteSpace(json)
+                    ? new List<ParameterSnapshotItem>()
+                    : JsonSerializer.Deserialize<List<ParameterSnapshotItem>>(json);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
         }
     }
 }

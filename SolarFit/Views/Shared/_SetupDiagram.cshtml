@@ -1,0 +1,19 @@
+@model ConfigurationType
+@{
+    var (imagePath, width, height, altText) = Model switch
+    {
+        ConfigurationType.GridTied => ("~/images/setups/grid-tied.jpg", 547, 365,
+            "Grid-tied diagram showing solar panels, an inverter, an electrical panel, and the utility grid."),
+        ConfigurationType.Hybrid => ("~/images/setups/hybrid.jpg", 610, 327,
+            "Hybrid diagram showing rooftop solar panels, a home battery, and a utility grid connection."),
+        ConfigurationType.OffGrid => ("~/images/setups/off-grid.jpg", 714, 430,
+            "Off-grid diagram showing solar panels and a battery bank supplying a home without the utility grid."),
+        _ => (null, 0, 0, null)
+    };
+}
+
+@if (imagePath is not null)
+{
+    <img class="sf-setup-diagram" src="@imagePath" asp-append-version="true"
+         width="@width" height="@height" loading="lazy" alt="@altText" />
+}

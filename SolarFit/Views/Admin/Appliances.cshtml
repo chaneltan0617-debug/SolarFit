@@ -1,0 +1,27 @@
+@model IReadOnlyList<ApplianceReference>
+@{
+    ViewData["Title"] = "Appliance reference list";
+}
+
+<h1 class="h3">Appliance reference list</h1>
+<p class="text-muted">Maintain the typical appliance wattages SolarFit suggests when owners add an appliance. Changes apply to future selections.</p>
+
+<div class="card table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr><th scope="col">Appliance</th><th scope="col">Category</th><th scope="col">Typical watts</th><th scope="col">Motor or compressor</th><th scope="col">Action</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <th scope="row">@item.Name</th>
+                    <td>@item.Category</td>
+                    <td>@item.TypicalWatts.ToString("0.##") W</td>
+                    <td>@(item.IsMotorLoad ? "Yes" : "No")</td>
+                    <td><a class="btn btn-sm btn-outline-primary" asp-action="EditAppliance" asp-route-id="@item.Id" aria-label="Edit @item.Name">Edit</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -2,7 +2,7 @@
 
 SolarFit is an ASP.NET Core web application for preliminary solar PV sizing and financial comparisons. An owner records a place's appliances and grid conditions, then compares grid-tied, hybrid, and off-grid estimates. Owners can share assessments with installers for read-only review.
 
-SolarFit uses Philippine sample reference values and formats values with the `en-PH` culture. The seeded prices, utility rates, and engineering assumptions are examples. Replace them with verified local data before relying on results; the in-app catalog editing pages are not implemented yet.
+SolarFit uses Philippine sample reference values and formats values with the `en-PH` culture. Equipment prices vary by brand, model, and supplier and change over time. Administrators can update the catalog with current supplier quotes. Recalculate an assessment to apply updated prices. Use verified local rates and engineering assumptions when preparing estimates.
 
 ## Requirements
 
@@ -47,13 +47,15 @@ dotnet tool restore
 dotnet ef database update --project SolarFit/SolarFit.csproj --startup-project SolarFit/SolarFit.csproj
 ```
 
+For a new hosted SQL Server database, apply [the schema script](deployment/database.sql) to the empty database before starting SolarFit. Run [the verification script](deployment/verify-database.sql) against the same database to confirm all six migrations are listed. The first app startup adds the reference data and configured administrator.
+
 ## User roles and current features
 
 - **Owner:** self-registration assigns the Owner role. Owners create, edit, and delete assessments; enter appliances and optional electricity bills; run sizing; compare estimates; choose a setup; and share or unshare an assessment with an Installer account.
 - **Installer:** an administrator assigns this role. Installers can view assessments shared with their account and their sizing results. They cannot change the assessment through the current app.
-- **Administrator:** a seeded account can manage user roles at `/admin/users`. The component, electricity-rate, engineering-parameter, and appliance-reference pages currently show Phase 7 placeholders; catalog editing is not implemented in those pages yet. Reference data is inserted at startup, but maintaining production prices, rates, and parameters currently requires a controlled database process.
+- **Administrator:** a seeded account can manage user roles at `/admin/users`. The Administration sidebar also lets administrators edit component prices and availability, add dated electricity rates for existing utilities, update sizing assumptions, and edit the appliance suggestions shown to owners.
 
-The data model includes quotation, price-history, and audit-log entities, but the current UI does not provide quotation submission, price-history management, or audit-log management. SolarFit also does not perform roof or shading analysis, structural/electrical design, equipment integration, purchases, bookings, or net-metering applications. Estimates are preliminary and are not a licensed system design.
+Component price changes retain their price history, and reference-data changes are recorded in the audit log. The app has no audit-log viewer or quotation submission. SolarFit also does not perform roof or shading analysis, structural/electrical design, equipment integration, purchases, bookings, or net-metering applications. Estimates are preliminary and are not a licensed system design.
 
 ## Main owner workflow
 
