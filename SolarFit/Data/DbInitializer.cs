@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SolarFit.Models;
@@ -22,10 +23,60 @@ namespace SolarFit.Data
 
             await SeedReferenceDataAsync(context);
             await SeedRolesAsync(provider.GetRequiredService<RoleManager<IdentityRole>>());
-            await SeedAdministratorAsync(
-                provider.GetRequiredService<UserManager<ApplicationUser>>(),
-                provider.GetRequiredService<IConfiguration>(),
-                logger);
+            var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
+            var config = provider.GetRequiredService<IConfiguration>();
+            await SeedAdministratorAsync(userManager, config, logger);
+
+            if (provider.GetRequiredService<IWebHostEnvironment>().IsDevelopment() &&
+                config.GetValue<bool>("SeedDemo:Enabled"))
+            {
+                await SeedDemoAccountsAsync(context, userManager, config);
+            }
+        }
+
+        private static async Task SeedDemoAccountsAsync(
+            SolarFitContext context, UserManager<ApplicationUser> userManager, IConfiguration config)
+        {
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            foreach (var (role, email) in new[]
+            {
+                (AppRoles.Owner, "demo-owner@solarfit.example"),
+                (AppRoles.Installer, "demo-installer@solarfit.example")
+            })
+            {
+                var existing = await userManager.FindByEmailAsync(email);
+                if (existing != null)
+                {
+                    var roles = await userManager.GetRolesAsync(existing);
+                    if (roles.Count != 1 || roles[0] != role)
+                        throw new InvalidOperationException($"The demo address {email} is already used by an account with a different role.");
+
+                    continue;
+                }
+
+                var password = config[$"SeedDemo:{role}Password"];
+                if (string.IsNullOrWhiteSpace(password))
+                    throw new InvalidOperationException($"Set SeedDemo:{role}Password in local user secrets to create {email}.");
+
+                var user = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true,
+                    FullName = $"SolarFit Demo {role}"
+                };
+
+                var result = await userManager.CreateAsync(user, password);
+                if (result.Succeeded)
+                    result = await userManager.AddToRoleAsync(user, role);
+
+                if (!result.Succeeded)
+                    throw new InvalidOperationException(
+                        $"Could not set up {email}. {string.Join(" ", result.Errors.Select(e => e.Description))}");
+            }
+
+            await transaction.CommitAsync();
         }
 
         // Parameters are added by key, so a parameter introduced later still reaches an existing

@@ -25,6 +25,26 @@ At startup in every environment, SolarFit seeds missing reference data and roles
 
 Configure an SMTP provider with `Smtp__Host`, `Smtp__Port` (default `587`), `Smtp__FromAddress`, `Smtp__Username`, and `Smtp__Password`. The provider must support STARTTLS. Keep the password in your hosting environment or local .NET user secrets. Without `Smtp__Host`, Identity saves messages under `App_Data/dev-emails` for local testing. Account confirmation is disabled by default. Verify delivery on the host before enabling `Identity__RequireConfirmedAccount`. Existing users must confirm their address through **Resend email confirmation** before Identity sends a password-reset email.
 
+## Peer testing from the repo
+
+From the repository root in PowerShell, replace the two example passwords with distinct test passwords before running these commands. Use a local SQL Server database for peer testing.
+
+```powershell
+dotnet user-secrets set "SeedDemo:OwnerPassword" "Replace-With-Owner-Test-Password1!" --project SolarFit/SolarFit.csproj
+dotnet user-secrets set "SeedDemo:InstallerPassword" "Replace-With-Installer-Test-Password2!" --project SolarFit/SolarFit.csproj
+dotnet user-secrets set "SeedDemo:Enabled" "true" --project SolarFit/SolarFit.csproj
+dotnet run --project SolarFit/SolarFit.csproj --launch-profile https
+```
+
+Open the [local login page](https://localhost:7157/Identity/Account/Login) and use the password you set for each account.
+
+| Role | Email | What to test |
+| --- | --- | --- |
+| Owner | `demo-owner@solarfit.example` | Create an assessment, run sizing, open the printable report, and share the assessment with the Installer. |
+| Installer | `demo-installer@solarfit.example` | Open the shared assessment and submit a quotation for the Owner to review. |
+
+The accounts are created at startup in Development only. They need neither self-registration nor an administrator. They start with no assessments and keep their existing passwords when the app restarts.
+
 ## Configuration
 
 Configuration follows the standard ASP.NET Core providers: JSON files, user secrets in development, and environment variables. For example, SQL Server can be configured without editing a tracked file:
@@ -52,10 +72,10 @@ For a new hosted SQL Server database, apply [the schema script](deployment/datab
 ## User roles and current features
 
 - **Owner:** self-registration assigns the Owner role. Owners create, edit, and delete assessments; enter appliances and optional electricity bills; run sizing; compare estimates; choose a setup; and share or unshare an assessment with an Installer account.
-- **Installer:** an administrator assigns this role. Installers can view assessments shared with their account and their sizing results. They cannot change the assessment through the current app.
+- **Installer:** an administrator assigns this role outside the local demo setup. Installers can view assessments shared with their account, review sizing results, and submit quotations for the owner to review.
 - **Administrator:** a seeded account can manage user roles at `/admin/users`. The Administration sidebar also lets administrators edit component prices and availability, add dated electricity rates for existing utilities, update sizing assumptions, and edit the appliance suggestions shown to owners.
 
-Component price changes retain their price history, and reference-data changes are recorded in the audit log. The app has no audit-log viewer or quotation submission. SolarFit also does not perform roof or shading analysis, structural/electrical design, equipment integration, purchases, bookings, or net-metering applications. Estimates are preliminary and are not a licensed system design.
+Component price changes retain their price history, and reference-data changes are recorded in the audit log. Owners can open a printable sizing report from the comparison page. SolarFit also does not perform roof or shading analysis, structural/electrical design, equipment integration, purchases, bookings, or net-metering applications. Estimates are preliminary and are not a licensed system design.
 
 ## Main owner workflow
 
