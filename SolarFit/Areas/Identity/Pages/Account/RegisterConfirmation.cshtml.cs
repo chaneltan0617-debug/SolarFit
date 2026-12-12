@@ -4,8 +4,10 @@
 // email address has an account.
 
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SolarFit.Services;
 
 namespace SolarFit.Areas.Identity.Pages.Account
 {
@@ -14,16 +16,14 @@ namespace SolarFit.Areas.Identity.Pages.Account
     {
         public const string EmailKey = "RegisteredEmail";
 
-        private readonly IWebHostEnvironment _env;
-
-        public RegisterConfirmationModel(IWebHostEnvironment env)
+        public RegisterConfirmationModel(IEmailSender emailSender)
         {
-            _env = env;
+            UsesLocalEmail = emailSender is DevFolderEmailSender;
         }
 
         public string Email { get; set; } = string.Empty;
 
-        public bool IsDevelopment => _env.IsDevelopment();
+        public bool UsesLocalEmail { get; }
 
         public IActionResult OnGet()
         {

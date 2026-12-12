@@ -1,0 +1,106 @@
+@model QuotationPageViewModel
+@{
+    ViewData["Title"] = "Installer quotations";
+}
+
+<p><a asp-controller="Assessment" asp-action="Details" asp-route-id="@Model.AssessmentId">Back to @Model.AssessmentName</a></p>
+<h1 class="h3">Installer quotations</h1>
+<p class="text-muted text-break">@Model.AssessmentName</p>
+
+@if (TempData["QuotationMessage"] is string message)
+{
+    <p class="alert alert-success" role="status">@message</p>
+}
+
+@if (Model.CanSubmit)
+{
+    <section class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5">Submit a quotation</h2>
+            <form asp-action="Submit" asp-route-assessmentId="@Model.AssessmentId" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Quote.Configuration" class="form-label"></label>
+                        <select asp-for="Quote.Configuration" asp-items="Html.GetEnumSelectList<ConfigurationType>()" class="form-select">
+                            <option value="">Choose a setup</option>
+                        </select>
+                        <span asp-validation-for="Quote.Configuration" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Quote.TotalPrice" class="form-label"></label>
+                        <input asp-for="Quote.TotalPrice" class="form-control" inputmode="decimal" />
+                        <span asp-validation-for="Quote.TotalPrice" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Quote.ArrayKwp" class="form-label"></label>
+                        <input asp-for="Quote.ArrayKwp" class="form-control" inputmode="decimal" />
+                        <span asp-validation-for="Quote.ArrayKwp" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Quote.InverterKw" class="form-label"></label>
+                        <input asp-for="Quote.InverterKw" class="form-control" inputmode="decimal" />
+                        <span asp-validation-for="Quote.InverterKw" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Quote.BatteryKwh" class="form-label"></label>
+                        <input asp-for="Quote.BatteryKwh" class="form-control" inputmode="decimal" />
+                        <span asp-validation-for="Quote.BatteryKwh" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Quote.ValidUntil" class="form-label"></label>
+                        <input asp-for="Quote.ValidUntil" class="form-control" />
+                        <span asp-validation-for="Quote.ValidUntil" class="text-danger"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Quote.Notes" class="form-label"></label>
+                        <textarea asp-for="Quote.Notes" class="form-control" rows="3" maxlength="1000" placeholder="Equipment models and what the price includes"></textarea>
+                        <span asp-validation-for="Quote.Notes" class="text-danger"></span>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit quotation</button>
+            </form>
+        </div>
+    </section>
+}
+
+<section>
+    <h2 class="h5">Submitted quotations</h2>
+    @if (Model.Quotations.Count == 0)
+    {
+        <p class="text-muted">No quotations available yet.</p>
+    }
+    <div class="row g-3">
+        @foreach (var quote in Model.Quotations)
+        {
+            <div class="col-md-6">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6">@quote.ConfigurationType.GetDisplayName() · @quote.TotalPrice.ToString("C2")</h3>
+                        <p class="small text-muted text-break">@quote.Installer?.FullName · Submitted @quote.CreatedAt.ToString("d MMM yyyy")</p>
+                        <dl class="small mb-0">
+                            <dt>Equipment</dt>
+                            <dd>
+                                @quote.ArrayKwp.ToString("0.##") kWp array · @quote.InverterKw.ToString("0.##") kW inverter
+                                @if (quote.BatteryKwh is double battery)
+                                {
+                                    <text> · @battery.ToString("0.##") kWh battery</text>
+                                }
+                            </dd>
+                            <dt>Valid until</dt>
+                            <dd>@(quote.ValidUntil?.ToString("d MMM yyyy") ?? "Unspecified")</dd>
+                        </dl>
+                        @if (!string.IsNullOrWhiteSpace(quote.Notes))
+                        {
+                            <p class="text-break mb-0">@quote.Notes</p>
+                        }
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

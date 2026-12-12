@@ -129,6 +129,8 @@ namespace SolarFit.Services
 
     // One SystemParameter as it was at computation time; SizingResult.ParametersSnapshot
     // stores a JSON list of these.
+    public sealed record EquipmentPriceSource(string ComponentName, decimal UnitPrice, string? SupplierName, DateTime? QuoteDate, string? SourceReference);
+
     public class ParameterSnapshotItem
     {
         public string Key { get; set; } = string.Empty;

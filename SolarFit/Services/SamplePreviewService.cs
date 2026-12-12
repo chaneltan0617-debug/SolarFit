@@ -11,6 +11,7 @@ namespace SolarFit.Services
     {
         public double DailyEnergyWh { get; init; }
         public string UtilityName { get; init; } = string.Empty;
+        public DateTime RateEffectiveDate { get; init; }
         public ConfigurationType Suggested { get; init; }
         public List<SamplePreviewSetup> Setups { get; init; } = new();
     }
@@ -129,6 +130,7 @@ namespace SolarFit.Services
             {
                 DailyEnergyWh = setups[0].Sizing.DailyEnergyWh,
                 UtilityName = rate.UtilityName,
+                RateEffectiveDate = rate.EffectiveDate,
                 Suggested = _finance.Recommend(true, BrownoutFrequency.Sometimes, summaries).Configuration,
                 Setups = setups
             };

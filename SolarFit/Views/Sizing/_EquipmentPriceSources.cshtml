@@ -1,0 +1,25 @@
+@model IReadOnlyList<SolarFit.Services.EquipmentPriceSource>
+
+@if (Model.Count == 0)
+{
+    <p class="mb-0">No source details were saved for this estimate.</p>
+}
+else
+{
+    <ul class="mb-0">
+        @foreach (var item in Model)
+        {
+            <li class="text-break">
+                <strong>@item.ComponentName</strong> · @item.UnitPrice.ToString("C2") per unit
+                @if (item.SupplierName != null)
+                {
+                    <span> · @item.SupplierName · @(item.QuoteDate?.ToString("d MMM yyyy")) · @item.SourceReference</span>
+                }
+                else
+                {
+                    <span> · Source not recorded</span>
+                }
+            </li>
+        }
+    </ul>
+}

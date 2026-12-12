@@ -23,7 +23,7 @@ Open [https://localhost:7157](https://localhost:7157). If the browser does not t
 
 At startup in every environment, SolarFit seeds missing reference data and roles. It creates the administrator from `SeedAdmin:Email` and `SeedAdmin:Password`; the sample email in `appsettings.json` is `admin@solarfit.local`. The password is intentionally not stored in the repository. If it is not configured, the app logs a warning and skips creating that account. Pending Entity Framework migrations are applied automatically only in Development.
 
-The currently registered Identity email sender writes confirmation and password-reset messages as HTML files under `SolarFit/App_Data/dev-emails` in every environment; it does not send email. Account confirmation is disabled by default in `appsettings.json`, so a newly registered user can sign in immediately. Before enabling confirmation or password-reset flows in a deployed app, replace this sender with a real mail provider.
+Configure an SMTP provider with `Smtp__Host`, `Smtp__Port` (default `587`), `Smtp__FromAddress`, `Smtp__Username`, and `Smtp__Password`. The provider must support STARTTLS. Keep the password in your hosting environment or local .NET user secrets. Without `Smtp__Host`, Identity saves messages under `App_Data/dev-emails` for local testing. Account confirmation is disabled by default. Verify delivery on the host before enabling `Identity__RequireConfirmedAccount`. Existing users must confirm their address through **Resend email confirmation** before Identity sends a password-reset email.
 
 ## Configuration
 
@@ -47,7 +47,7 @@ dotnet tool restore
 dotnet ef database update --project SolarFit/SolarFit.csproj --startup-project SolarFit/SolarFit.csproj
 ```
 
-For a new hosted SQL Server database, apply [the schema script](deployment/database.sql) to the empty database before starting SolarFit. Run [the verification script](deployment/verify-database.sql) against the same database to confirm all six migrations are listed. The first app startup adds the reference data and configured administrator.
+For a new hosted SQL Server database, apply [the schema script](deployment/database.sql) before starting SolarFit. For a hosted database that already has the first six migrations, apply [the equipment price source upgrade](deployment/update-equipment-price-sources.sql) before deploying the updated app. Run [the verification script](deployment/verify-database.sql) to confirm all seven migrations are listed. The first app startup adds the reference data and configured administrator.
 
 ## User roles and current features
 

@@ -29,7 +29,7 @@ flowchart LR
 - `Services/FinancialService.cs` computes generation, energy use, costs, projections, payback, and a recommendation.
 - `Data/SolarFitContext.cs` defines the EF Core schema and relationships. `Data/Migrations/` contains schema history.
 - `Data/DbInitializer.cs` runs at startup in every environment. It applies migrations only in Development, ensures roles exist, adds missing system parameters, seeds each other reference table only when it is empty, and creates the configured administrator if credentials are present.
-- `Services/DevFolderEmailSender.cs` is the registered Identity email sender in every environment. It writes confirmation and password-reset mail as HTML files; no production mail provider is configured. Replace it before enabling those mail-dependent flows in a deployment.
+- Identity uses `SmtpEmailSender` when `Smtp:Host` is configured. Otherwise `DevFolderEmailSender` saves confirmation and password-reset messages as local HTML files for testing.
 
 ## Roles and access
 

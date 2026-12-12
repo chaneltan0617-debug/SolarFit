@@ -124,6 +124,8 @@ namespace SolarFit.Models
         // JSON copy of every SystemParameter value used, shown on every result page.
         public string ParametersSnapshot { get; set; } = string.Empty;
 
+        public string? PriceSourcesSnapshot { get; set; }
+
         public ICollection<FinancialProjection> Projections { get; set; } = new List<FinancialProjection>();
     }
 }

@@ -16,6 +16,7 @@ namespace SolarFit.ViewModels
         public double SampleDailyEnergyWh { get; set; }
         public double SampleDailyKwh => SampleDailyEnergyWh / 1000;
         public string? SampleUtility { get; set; }
+        public DateTime? SampleRateEffectiveDate { get; set; }
         public List<LandingSetupViewModel> SampleSetups { get; set; } = new();
     }
 

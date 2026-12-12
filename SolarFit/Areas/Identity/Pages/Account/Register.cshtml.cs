@@ -136,9 +136,9 @@ namespace SolarFit.Areas.Identity.Pages.Account
                 await _emailSender.SendEmailAsync(Input.Email, "Confirm your SolarFit account",
                     $"Please confirm your account by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Mail.SmtpException or OperationCanceledException)
             {
-                _logger.LogError(ex, "Could not save the confirmation message for user {UserId}.", user.Id);
+                _logger.LogError(ex, "Could not deliver the confirmation message for user {UserId}.", user.Id);
                 if (_userManager.Options.SignIn.RequireConfirmedAccount)
                 {
                     TempData[RegisterConfirmationModel.EmailKey] = Input.Email;

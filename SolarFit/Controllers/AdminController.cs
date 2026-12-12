@@ -121,7 +121,8 @@ namespace SolarFit.Controllers
         [HttpGet("components/{id:int}")]
         public async Task<IActionResult> EditComponent(int id)
         {
-            var item = await _context.Components.FindAsync(id);
+            var item = await _context.Components.AsNoTracking().Include(c => c.PriceHistory)
+                .SingleOrDefaultAsync(c => c.Id == id);
             if (item == null) return NotFound();
 
             ViewData["Item"] = item;
@@ -132,11 +133,23 @@ namespace SolarFit.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditComponent([FromRoute] int id, ComponentPriceInput input)
         {
-            var item = await _context.Components.FindAsync(id);
+            var item = await _context.Components.Include(c => c.PriceHistory).SingleOrDefaultAsync(c => c.Id == id);
             if (item == null) return NotFound();
 
             if (input.UnitPrice is decimal price && decimal.Round(price, 2) != price)
                 ModelState.AddModelError(nameof(input.UnitPrice), "Enter a price with up to two decimal places.");
+
+            var supplier = input.SupplierName?.Trim();
+            var reference = input.SourceReference?.Trim();
+            var priceChanged = input.UnitPrice.HasValue && item.UnitPrice != input.UnitPrice.Value;
+            var recordsQuote = priceChanged || !string.IsNullOrEmpty(supplier) || input.QuoteDate.HasValue || !string.IsNullOrEmpty(reference);
+            if (recordsQuote)
+            {
+                if (string.IsNullOrEmpty(supplier)) ModelState.AddModelError(nameof(input.SupplierName), "Enter the supplier name.");
+                if (input.QuoteDate is null || input.QuoteDate.Value.Date > DateTime.Today)
+                    ModelState.AddModelError(nameof(input.QuoteDate), "Enter the date on the quote or the date you checked the listing.");
+                if (string.IsNullOrEmpty(reference)) ModelState.AddModelError(nameof(input.SourceReference), "Enter a quote reference or listing URL.");
+            }
 
             if (!ModelState.IsValid)
             {
@@ -144,13 +157,23 @@ namespace SolarFit.Controllers
                 return View(input);
             }
 
-            if (item.UnitPrice != input.UnitPrice || item.IsActive != input.IsActive)
+            if (recordsQuote || item.IsActive != input.IsActive)
             {
-                RecordChange(nameof(Component), id, $"Price: {item.UnitPrice} → {input.UnitPrice}. Available: {item.IsActive} → {input.IsActive}.");
-                if (item.UnitPrice != input.UnitPrice)
+                var quoteNote = recordsQuote ? $" Quote recorded for {input.QuoteDate:yyyy-MM-dd}." : string.Empty;
+                RecordChange(nameof(Component), id, $"Price: {item.UnitPrice} → {input.UnitPrice}. Available: {item.IsActive} → {input.IsActive}.{quoteNote}");
+                if (recordsQuote)
                 {
                     item.UnitPrice = input.UnitPrice!.Value;
-                    item.PriceHistory.Add(new PriceHistory { UnitPrice = item.UnitPrice, EffectiveDate = DateTime.Today });
+                    var record = new PriceHistory
+                    {
+                        ComponentId = item.Id,
+                        UnitPrice = item.UnitPrice,
+                        EffectiveDate = DateTime.Today,
+                        SupplierName = supplier,
+                        QuoteDate = input.QuoteDate!.Value.Date,
+                        SourceReference = reference
+                    };
+                    _context.PriceHistory.Add(record);
                 }
                 item.IsActive = input.IsActive;
                 if (!await TrySaveReferenceAsync())

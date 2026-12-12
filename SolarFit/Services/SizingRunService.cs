@@ -150,6 +150,18 @@ namespace SolarFit.Services
                 .Where(o => o.IsApplicable)
                 .ToList();
 
+            var selectedIds = outcomes.SelectMany(o => new[] { o.Panel?.Id, o.Battery?.Id, o.Inverter?.Id })
+                .OfType<int>().Distinct().ToArray();
+            var sources = await _context.Components.AsNoTracking().Where(c => selectedIds.Contains(c.Id))
+                .Select(c => new
+                {
+                    c.Id, c.Brand, c.Model, c.UnitPrice,
+                    History = c.PriceHistory.Where(p => p.UnitPrice == c.UnitPrice)
+                        .OrderByDescending(p => p.EffectiveDate).ThenByDescending(p => p.Id).FirstOrDefault()
+                })
+                .ToDictionaryAsync(c => c.Id, c => new EquipmentPriceSource($"{c.Brand} {c.Model}", c.UnitPrice,
+                    c.History?.SupplierName, c.History?.QuoteDate, c.History?.SourceReference));
+
             // Only the latest results are kept; their projections are removed by cascade delete.
             var old = await _context.SizingResults.Where(r => r.AssessmentId == assessmentId).ToListAsync();
             _context.SizingResults.RemoveRange(old);
@@ -228,7 +240,9 @@ namespace SolarFit.Services
                     DepthOfDischarge = o.DepthOfDischarge,
                     Warnings = o.Warnings.Count == 0 ? null : string.Join("\n", o.Warnings),
                     ComputedAt = computedAt,
-                    ParametersSnapshot = snapshot
+                    ParametersSnapshot = snapshot,
+                    PriceSourcesSnapshot = JsonSerializer.Serialize(new[] { o.Panel?.Id, o.BatteryCount > 0 ? o.Battery?.Id : null, o.Inverter?.Id }
+                        .OfType<int>().Select(id => sources[id]))
                 });
             }
 
@@ -241,6 +255,19 @@ namespace SolarFit.Services
             assessment.UpdatedAt = computedAt;
             await _context.SaveChangesAsync();
             return new List<string>();
+        }
+
+        public static IReadOnlyList<EquipmentPriceSource> ReadPriceSources(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return Array.Empty<EquipmentPriceSource>();
+            try
+            {
+                return JsonSerializer.Deserialize<EquipmentPriceSource[]>(json) ?? Array.Empty<EquipmentPriceSource>();
+            }
+            catch (JsonException)
+            {
+                return Array.Empty<EquipmentPriceSource>();
+            }
         }
 
         // Reads a stored snapshot back into rows for the "assumptions" panel.

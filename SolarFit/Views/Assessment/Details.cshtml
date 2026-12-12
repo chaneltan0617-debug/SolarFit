@@ -62,6 +62,7 @@
             <p id="sizing-readiness" class="small mb-0" role="status" aria-live="polite">@sizingMessage</p>
         }
         <div class="d-flex flex-wrap align-items-center gap-2">
+            <a asp-controller="Quotation" asp-action="Index" asp-route-assessmentId="@Model.Id" class="btn btn-outline-secondary">Installer quotations</a>
             @if (Model.HasResults)
             {
                 <a asp-controller="Sizing" asp-action="Result" asp-route-assessmentId="@Model.Id" class="btn btn-outline-secondary">Sizing results</a>
@@ -76,6 +77,10 @@
             }
         </div>
     </div>
+}
+else
+{
+    <p><a asp-controller="Quotation" asp-action="Index" asp-route-assessmentId="@Model.Id" class="btn btn-outline-secondary">Installer quotations</a></p>
 }
 
 <div class="row g-4">

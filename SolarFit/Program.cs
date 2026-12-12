@@ -19,8 +19,7 @@ builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 // Identity: password hashing, sign-in cookies, email confirmation, and role support.
 builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
     {
-        // Off for now so accounts can log in straight after registering; switched on in
-        // Phase 8 once a real SMTP sender delivers the confirmation emails.
+        // Enable confirmation after verifying delivery through the configured mail provider.
         options.SignIn.RequireConfirmedAccount = builder.Configuration.GetValue<bool>("Identity:RequireConfirmedAccount");
         options.User.RequireUniqueEmail = true;
     })
@@ -32,7 +31,21 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
 builder.Services.Configure<SecurityStampValidatorOptions>(options =>
     options.ValidationInterval = TimeSpan.FromMinutes(1));
 
-builder.Services.AddTransient<IEmailSender, DevFolderEmailSender>();
+if (string.IsNullOrWhiteSpace(builder.Configuration["Smtp:Host"]))
+{
+    builder.Services.AddTransient<IEmailSender, DevFolderEmailSender>();
+}
+else
+{
+    builder.Services.AddOptions<SmtpOptions>().BindConfiguration("Smtp")
+        .Validate(options => System.Net.Mail.MailAddress.TryCreate(options.FromAddress, out _),
+            "Smtp:FromAddress must be a valid email address.")
+        .Validate(options => options.Port is > 0 and <= 65535, "Smtp:Port must be between 1 and 65535.")
+        .Validate(options => string.IsNullOrWhiteSpace(options.Username) == string.IsNullOrWhiteSpace(options.Password),
+            "Smtp:Username and Smtp:Password must be configured together.")
+        .ValidateOnStart();
+    builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
+}
 builder.Services.AddScoped<AssessmentAccessService>();
 builder.Services.AddScoped<ParameterService>();
 builder.Services.AddScoped<ISizingService, SizingService>();

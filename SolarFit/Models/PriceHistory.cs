@@ -19,5 +19,14 @@ namespace SolarFit.Models
         [DataType(DataType.Date)]
         [Display(Name = "Effective Date")]
         public DateTime EffectiveDate { get; set; }
+
+        [StringLength(120)]
+        public string? SupplierName { get; set; }
+
+        [Column(TypeName = "date")]
+        public DateTime? QuoteDate { get; set; }
+
+        [StringLength(500)]
+        public string? SourceReference { get; set; }
     }
 }

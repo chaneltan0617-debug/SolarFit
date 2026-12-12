@@ -9,6 +9,18 @@ namespace SolarFit.ViewModels
         [Display(Name = "Unit price (₱)")]
         public decimal? UnitPrice { get; set; }
 
+        [StringLength(120)]
+        [Display(Name = "Supplier")]
+        public string? SupplierName { get; set; }
+
+        [DataType(DataType.Date)]
+        [Display(Name = "Quote date")]
+        public DateTime? QuoteDate { get; set; }
+
+        [StringLength(500)]
+        [Display(Name = "Quote reference or listing URL")]
+        public string? SourceReference { get; set; }
+
         [Display(Name = "Available for new selections")]
         public bool IsActive { get; set; }
     }

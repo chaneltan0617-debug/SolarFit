@@ -1,0 +1,113 @@
+@model ComparisonPageViewModel
+@{
+    Layout = null;
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SolarFit report · @Model.Name</title>
+    <style>
+        body { margin: 2rem auto; padding: 0 1rem; max-width: 58rem; color: #18252b; font: 1rem/1.5 system-ui, sans-serif; }
+        h1, h2, h3 { line-height: 1.2; }
+        a { color: #155b66; }
+        table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+        th, td { padding: .4rem .55rem; text-align: left; border-bottom: 1px solid #ccd5d7; overflow-wrap: anywhere; }
+        .toolbar { display: flex; align-items: center; gap: 1rem; }
+        .warning { border-left: .25rem solid #ad5b18; padding-left: .75rem; }
+        .table-scroll { overflow-x: auto; }
+        @@media print {
+            body { margin: 0; padding: 0; color: #000; font-size: 10pt; }
+            .toolbar { display: none; }
+            .table-scroll { overflow: visible; }
+            h2, h3 { break-after: avoid; }
+            tr { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <div class="toolbar">
+        <a asp-action="Compare" asp-route-assessmentId="@Model.AssessmentId">Back to comparison</a>
+        <button type="button" onclick="window.print()">Print or save as PDF</button>
+    </div>
+    <header>
+        <h1>SolarFit assessment report</h1>
+        <h2>@Model.Name</h2>
+        <p>Calculated @Model.ComputedAt.ToString("d MMM yyyy, h:mm tt") over a @Model.SystemLifeYears-year service life.</p>
+        <p>Preliminary estimate. Review actual equipment and installation prices with an installer and have a licensed professional confirm the design.</p>
+    </header>
+    @if (Model.IsOutdated || Model.HasUpdatedEquipmentPrices)
+    {
+        <p class="warning">Assessment inputs or equipment prices have changed. Recalculate on the comparison page for an updated report.</p>
+    }
+    <p>@Model.RecommendationReason</p>
+    @if (Model.ChosenSetup is { } chosen)
+    {
+        <p><strong>Owner’s choice</strong> @chosen.GetDisplayName()</p>
+    }
+    @if (Model.RetailRatePerKwh is decimal retail && Model.RateUtilityName is { } utility)
+    {
+        <p><strong>@utility</strong> · @retail.ToString("C2") per kWh retail
+            @if (Model.ExportCreditPerKwh is decimal exportCredit)
+            {
+                <text> · @exportCredit.ToString("C2") per kWh export credit</text>
+            }
+        </p>
+    }
+
+    @foreach (var setup in Model.Setups)
+    {
+        <section>
+            <h2>@setup.Configuration.GetDisplayName() @(setup.IsRecommended ? "· Suggested" : "")</h2>
+            @if (setup.HasRequiredComponents)
+            {
+                <p>@string.Join(" · ", new[] { setup.PanelSummary, setup.BatterySummary, setup.InverterSummary }.Where(part => part != null))</p>
+                <p><strong>Estimated total</strong> @setup.TotalCost.ToString("C2") (@setup.EquipmentCost.ToString("C2") equipment and @setup.InstallationCost.ToString("C2") installation)</p>
+                <h3>Equipment price sources</h3>
+                <partial name="_EquipmentPriceSources" model="setup.PriceSources" />
+                @if (setup.HasSavings)
+                {
+                    <p><strong>First-year savings</strong> @setup.FirstYearSavings.ToString("C2") · <strong>Payback</strong> @(setup.PaybackYear is int year ? $"Year {year}" : "Beyond the projection period")</p>
+                }
+                else
+                {
+                    <p>Electricity bill savings and payback are unavailable for this setup.</p>
+                }
+                @if (setup.Years.Count > 0)
+                {
+                    <div class="table-scroll"><table>
+                        <caption>Year-by-year projection</caption>
+                        <thead><tr><th scope="col">Year</th><th scope="col">Generation (kWh)</th><th scope="col">Savings</th><th scope="col">Costs</th><th scope="col">Cumulative balance</th></tr></thead>
+                        <tbody>
+                        @foreach (var row in setup.Years)
+                        {
+                            <tr><th scope="row">@row.Year</th><td>@row.GenerationKwh.ToString("N0")</td><td>@row.Savings.ToString("C0")</td><td>@row.Costs.ToString("C0")</td><td>@row.CumulativePosition.ToString("C0")</td></tr>
+                        }
+                        </tbody>
+                    </table></div>
+                }
+            }
+            else
+            {
+                <p>The catalog did not have all equipment needed to calculate this setup.</p>
+            }
+        </section>
+    }
+    @if (Model.Assumptions.Count > 0)
+    {
+        <h2>Calculation assumptions</h2>
+        <div class="table-scroll"><table>
+            <thead><tr><th scope="col">Parameter</th><th scope="col">Value</th><th scope="col">Meaning</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Assumptions)
+            {
+                <tr><th scope="row">@row.Key</th><td>@row.Value @row.Unit</td><td>@row.Description</td></tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</main>
+</body>
+</html>

@@ -99,6 +99,7 @@ namespace SolarFit.Controllers
             {
                 model.SampleDailyEnergyWh = sample.DailyEnergyWh;
                 model.SampleUtility = sample.UtilityName;
+                model.SampleRateEffectiveDate = sample.RateEffectiveDate;
                 model.SampleSetups = sample.Setups.Select(s => new LandingSetupViewModel
                 {
                     Configuration = s.Sizing.Configuration,

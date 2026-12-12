@@ -654,11 +654,6 @@ details > summary {
   color: var(--sf-muted);
 }
 
-.sf-badge-live {
-  background: var(--sf-teal-soft);
-  color: var(--sf-teal);
-}
-
 .sf-min-0 {
   min-width: 0;
 }

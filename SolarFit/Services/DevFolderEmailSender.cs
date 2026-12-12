@@ -6,7 +6,7 @@ namespace SolarFit.Services
     // Development stand-in for a real mail server. Identity calls SendEmailAsync for
     // confirmation and password-reset messages; instead of sending, each message is
     // saved as an .html file so its link can be opened in a browser.
-    // Replaced by an SMTP sender in Phase 8.
+    // Used when an SMTP provider has not been configured.
     public class DevFolderEmailSender : IEmailSender
     {
         private readonly IWebHostEnvironment _env;

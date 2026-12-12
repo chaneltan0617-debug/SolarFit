@@ -23,6 +23,10 @@
 }
 
 <h1 class="h3 mb-1">Compare cost, savings, and payback</h1>
+@if (Model.IsOwner)
+{
+    <a asp-action="Report" asp-route-assessmentId="@Model.AssessmentId" class="btn btn-outline-primary btn-sm mb-2">Open printable report</a>
+}
 <p class="small text-muted">Worked out @Model.ComputedAt.ToString("MMM d, yyyy h:mm tt") over a @Model.SystemLifeYears-year service life.</p>
 <p class="text-muted">Equipment costs use the catalog prices saved when SolarFit calculated this estimate. Actual prices vary by brand, model, and supplier and can change over time. Ask for a current quote before buying.</p>
 
@@ -93,6 +97,11 @@
                             <li>@setup.InverterSummary</li>
                         }
                     </ul>
+
+                    <details class="small mb-3">
+                        <summary>Equipment price sources</summary>
+                        <partial name="_EquipmentPriceSources" model="setup.PriceSources" />
+                    </details>
 
                     @if (!setup.HasRequiredComponents)
                     {
@@ -211,7 +220,7 @@
     <div class="card-body small">
         <h2 class="h6 text-uppercase text-muted">How to read this</h2>
         <ul class="mb-0">
-            <li><strong>Total cost</strong> is the equipment plus installation, mounting, wiring, and protection.</li>
+            <li><strong>Total cost</strong> uses SolarFit’s catalog prices plus estimated installation, mounting, wiring, and protection. Equipment prices vary by supplier and date. Compare this estimate with current installer quotes.</li>
             <li>
                 <strong>Savings</strong> are the electricity you no longer buy
                 @if (Model.HasGridConnection && Model.RetailRatePerKwh != null)

@@ -12,9 +12,32 @@
     <div class="mb-3">
         <label asp-for="UnitPrice" class="form-label"></label>
         <input asp-for="UnitPrice" class="form-control" type="number" step="0.01" min="0" aria-describedby="price-help" />
-        <div id="price-help" class="form-text">Enter the quoted price for one unit of this exact model in Philippine pesos. Keep the supplier name and quote date for reference.</div>
+        <div id="price-help" class="form-text">Enter the quoted price for one unit of this exact model in Philippine pesos.</div>
         <span asp-validation-for="UnitPrice" class="text-danger"></span>
     </div>
+    <fieldset class="mb-3">
+        <legend class="h6">Price source</legend>
+        <p class="form-text">Fill in all three fields when changing the price or recording a fresh quote at the same price. Leave them blank when changing only availability.</p>
+        <div class="row g-3">
+            <div class="col-md-7">
+                <label asp-for="SupplierName" class="form-label"></label>
+                <input asp-for="SupplierName" class="form-control" maxlength="120" />
+                <span asp-validation-for="SupplierName" class="text-danger"></span>
+            </div>
+            <div class="col-md-5">
+                <label asp-for="QuoteDate" class="form-label"></label>
+                <input asp-for="QuoteDate" class="form-control" aria-describedby="quote-date-help" />
+                <div id="quote-date-help" class="form-text">Use the date on the quote or the date you checked the listing.</div>
+                <span asp-validation-for="QuoteDate" class="text-danger"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="SourceReference" class="form-label"></label>
+                <input asp-for="SourceReference" class="form-control" maxlength="500" />
+                <div class="form-text">Owners and shared installers can see these source details in saved estimates.</div>
+                <span asp-validation-for="SourceReference" class="text-danger"></span>
+            </div>
+        </div>
+    </fieldset>
     <div class="form-check mb-3">
         <input asp-for="IsActive" class="form-check-input" />
         <label asp-for="IsActive" class="form-check-label"></label>
@@ -24,3 +47,31 @@
         <a asp-action="Components" class="btn btn-outline-secondary">Cancel</a>
     </div>
 </form>
+
+<section class="mt-4">
+    <h2 class="h5">Price history</h2>
+    @if (!item.PriceHistory.Any(price => price.Id > 0))
+    {
+        <p class="text-muted">No price history has been recorded for this item.</p>
+    }
+    else
+    {
+        <div class="card table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th scope="col">Catalog date</th><th scope="col">Unit price</th><th scope="col">Supplier</th><th scope="col">Quote date</th><th scope="col">Source reference</th></tr></thead>
+                <tbody>
+                @foreach (var price in item.PriceHistory.Where(price => price.Id > 0).OrderByDescending(price => price.EffectiveDate).ThenByDescending(price => price.Id))
+                {
+                    <tr>
+                        <td>@price.EffectiveDate.ToString("d MMM yyyy")</td>
+                        <td>@price.UnitPrice.ToString("C2")</td>
+                        <td class="text-break">@(price.SupplierName ?? "Source not recorded")</td>
+                        <td>@(price.QuoteDate?.ToString("d MMM yyyy") ?? "—")</td>
+                        <td class="text-break">@(price.SourceReference ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -589,6 +589,17 @@ namespace SolarFit.Data.Migrations
                     b.Property<DateTime>("EffectiveDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("QuoteDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SourceReference")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SupplierName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
                     b.Property<decimal>("UnitPrice")
                         .HasColumnType("decimal(18,2)");
 
@@ -758,6 +769,9 @@ namespace SolarFit.Data.Migrations
 
                     b.Property<double>("PeakDemandW")
                         .HasColumnType("float");
+
+                    b.Property<string>("PriceSourcesSnapshot")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RateUtilityName")
                         .HasMaxLength(100)

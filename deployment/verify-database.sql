@@ -1,5 +1,5 @@
 -- Run this from the SQL console for the SolarFit database.
--- Before the app starts, expect six migrations and empty application tables.
+-- Before the app starts, expect seven migrations and empty application tables.
 -- After the first startup on a fresh database, check the starter rows below.
 SET NOCOUNT ON;
 

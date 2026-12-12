@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using SolarFit.Models;
+using SolarFit.Services;
 
 namespace SolarFit.ViewModels
 {
@@ -118,6 +119,7 @@ namespace SolarFit.ViewModels
         public decimal? RetailRatePerKwh { get; set; }
         public decimal? ExportCreditPerKwh { get; set; }
         public int SystemLifeYears { get; set; }
+        public List<AssumptionRowViewModel> Assumptions { get; set; } = new();
         public List<SetupFinanceViewModel> Setups { get; set; } = new();
     }
 
@@ -147,6 +149,7 @@ namespace SolarFit.ViewModels
         public bool IsChosen { get; set; }
 
         public List<ProjectionRowViewModel> Years { get; set; } = new();
+        public IReadOnlyList<EquipmentPriceSource> PriceSources { get; set; } = Array.Empty<EquipmentPriceSource>();
     }
 
     public class ProjectionRowViewModel

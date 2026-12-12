@@ -228,10 +228,17 @@ namespace SolarFit.Controllers
 
         // GET /sizing/compare/5 - the setups side by side with cost, savings, and payback.
         [HttpGet("compare/{assessmentId:int}")]
-        public async Task<IActionResult> Compare(int assessmentId)
+        public Task<IActionResult> Compare(int assessmentId) => RenderComparisonAsync(assessmentId, report: false);
+
+        [HttpGet("report/{assessmentId:int}")]
+        [Authorize(Roles = AppRoles.Owner)]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        public Task<IActionResult> Report(int assessmentId) => RenderComparisonAsync(assessmentId, report: true);
+
+        private async Task<IActionResult> RenderComparisonAsync(int assessmentId, bool report)
         {
             var userId = CurrentUserId;
-            var assessment = await _access.ViewableBy(userId, User.IsInRole(AppRoles.Installer))
+            var assessment = await _access.ViewableBy(userId, !report && User.IsInRole(AppRoles.Installer))
                 .AsNoTracking().FirstOrDefaultAsync(a => a.Id == assessmentId);
             if (assessment == null)
             {
@@ -292,6 +299,13 @@ namespace SolarFit.Controllers
                 RetailRatePerKwh = first.RetailRatePerKwh,
                 ExportCreditPerKwh = first.ExportCreditPerKwh,
                 SystemLifeYears = lifeYears,
+                Assumptions = snapshot.Select(s => new AssumptionRowViewModel
+                {
+                    Key = s.Key,
+                    Value = s.Value,
+                    Unit = s.Unit,
+                    Description = s.Description
+                }).ToList(),
                 Setups = results.Select((r, i) => new SetupFinanceViewModel
                 {
                     Configuration = r.ConfigurationType,
@@ -299,6 +313,7 @@ namespace SolarFit.Controllers
                     BatterySummary = r.BatteryComponent == null ? null : $"{r.BatteryCount} × {Label(r.BatteryComponent)}",
                     InverterSummary = r.InverterComponent == null ? null : $"1 × {Label(r.InverterComponent)}",
                     EquipmentCost = r.EquipmentCost,
+                    PriceSources = SizingRunService.ReadPriceSources(r.PriceSourcesSnapshot),
                     InstallationCost = r.InstallationCost,
                     TotalCost = r.TotalCost,
                     HasSavings = r.HasSavings,
@@ -325,7 +340,7 @@ namespace SolarFit.Controllers
                 }).ToList()
             };
 
-            return View(model);
+            return View(report ? "Report" : "Compare", model);
         }
 
         // POST /sizing/choose/5 - the owner picks the setup they want (SRS-FR-04).
