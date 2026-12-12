@@ -1,8 +1,21 @@
 # SolarFit
 
-SolarFit is an ASP.NET Core web application for preliminary solar PV sizing and financial comparisons. An owner records a place's appliances and grid conditions, then compares grid-tied, hybrid, and off-grid estimates. Owners can share assessments with installers for read-only review.
+SolarFit is an ASP.NET Core web application for preliminary solar PV sizing and financial comparisons. An owner records a place's appliances and grid conditions, then compares grid-tied, hybrid, and off-grid estimates. Owners can share assessments with installers for review and quotations.
 
 SolarFit uses Philippine sample reference values and formats values with the `en-PH` culture. Equipment prices vary by brand, model, and supplier and change over time. Administrators can update the catalog with current supplier quotes. Recalculate an assessment to apply updated prices. Use verified local rates and engineering assumptions when preparing estimates.
+
+## Development status
+
+**Ready for local peer testing.** Use the GitHub repository and the [local demo account setup](#peer-testing-from-the-repo) for the class exercise.
+
+| Area | Status |
+| --- | --- |
+| Owner workflow | Create assessments, enter appliances and utility bills, compare eligible solar setups, and print a sizing report. |
+| Installer workflow | Open shared assessments and submit quotations. Owners can review quotations and revoke installer access. |
+| Administration | Manage user roles, catalog availability, equipment price sources, utility rates, and sizing assumptions. |
+| Verification | 73 unit tests passed. Local SQL Server checks covered both demo logins, assessment sharing, quotations, reports, and equipment price history. |
+
+**Known gaps.** Saved estimates can still display previous inputs after an assessment changes. Run sizing again before comparing or printing. The payback estimate uses the catalog export-credit rate when available, so verify that assumption for the household. Hosted email confirmation and password reset still need an end-to-end delivery check.
 
 ## Requirements
 
@@ -83,7 +96,7 @@ Component price changes retain their price history, and reference-data changes a
 2. Record whether it has a grid connection, its utility, and (when applicable) how often brownouts occur.
 3. Add appliances with typical or measured watts, quantity, hours per day, use period, and whether each load is essential. Optionally enter monthly bill totals to compare against the load profile.
 4. Run sizing. SolarFit computes the applicable setups using the active component catalog, utility rate, and current system parameters.
-5. Review equipment sizing and warnings, then compare lifetime costs, savings, payback, and the suggested setup. If a sizing-relevant input changes, the stored result is marked outdated and can be recomputed.
+5. Review equipment sizing and warnings, then compare lifetime costs, savings, payback, and the suggested setup. Run sizing again after changing the assessment or appliance list.
 6. Optionally share the assessment with an existing Installer account. The installer can review it until the owner removes access.
 
 ## Project map
