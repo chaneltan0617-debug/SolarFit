@@ -14,15 +14,13 @@
     <aside class="offcanvas-lg offcanvas-start" tabindex="-1" id="appSidebar" aria-labelledby="appSidebarLabel">
         <div class="offcanvas-header">
             <span class="visually-hidden" id="appSidebarLabel">SolarFit menu</span>
-            <img class="sf-brand-logo" src="~/images/brand/solarfit-dark.svg" asp-append-version="true"
-                 width="181" height="48" alt="" />
+            <partial name="_SidebarBrand" />
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close menu"></button>
         </div>
         <div class="offcanvas-body">
             <div class="sf-sidebar-inner">
-                <a class="d-none d-lg-block align-self-start mb-4" asp-area="" asp-controller="Home" asp-action="Index">
-                    <img class="sf-brand-logo" src="~/images/brand/solarfit-dark.svg" asp-append-version="true"
-                         width="181" height="48" alt="SolarFit" />
+                <a class="sf-sidebar-brand-link d-none d-lg-block mb-4" asp-area="" asp-controller="Home" asp-action="Index">
+                    <partial name="_SidebarBrand" />
                 </a>
 
                 <nav class="nav flex-column gap-1">

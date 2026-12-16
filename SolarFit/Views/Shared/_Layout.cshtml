@@ -6,7 +6,6 @@
     <meta name="theme-color" content="#f7f5f1" />
     <title>@ViewData["Title"] - SolarFit</title>
     <link rel="icon" type="image/x-icon" href="~/favicon.ico" asp-append-version="true" />
-    <link rel="icon" type="image/svg+xml" href="~/images/brand/solarfit-mark.svg" asp-append-version="true" />
     <script type="importmap"></script>
     <script src="~/js/theme.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
@@ -69,13 +68,10 @@ else
 {
     <body class="d-flex flex-column min-vh-100">
         <header>
-            <nav class="navbar navbar-expand-lg sf-navbar py-3">
+            <nav class="navbar navbar-expand-lg sf-navbar py-2">
                 <div class="container">
                     <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">
-                        <img class="sf-brand-logo sf-light-only" src="~/images/brand/solarfit-light.svg" asp-append-version="true"
-                             width="181" height="48" alt="SolarFit" />
-                        <img class="sf-brand-logo sf-dark-only" src="~/images/brand/solarfit-dark.svg" asp-append-version="true"
-                             width="181" height="48" alt="SolarFit" />
+                        <partial name="_BrandLogo" />
                     </a>
                     <div class="d-flex gap-2 ms-auto order-lg-last ms-lg-3">
                         <partial name="_ThemeToggle" />
@@ -109,8 +105,7 @@ else
         <footer class="sf-footer py-4 small">
             <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <img class="sf-brand-logo" src="~/images/brand/solarfit-dark.svg" asp-append-version="true"
-                         width="181" height="48" alt="SolarFit" />
+                    <partial name="_BrandLogo" />
                     <span>&copy; @DateTime.Now.Year &middot; <a asp-area="" asp-controller="Home" asp-action="About">About</a></span>
                 </div>
                 <span>Results are preliminary estimates, not a licensed professional's design.</span>

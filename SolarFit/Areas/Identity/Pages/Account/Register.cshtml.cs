@@ -70,13 +70,24 @@ namespace SolarFit.Areas.Identity.Pages.Account
             public string ConfirmPassword { get; set; } = string.Empty;
         }
 
-        public void OnGet(string? returnUrl = null)
+        public IActionResult OnGet(string? returnUrl = null)
         {
-            ReturnUrl = returnUrl;
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return LocalRedirect(Url.Content("~/"));
+            }
+
+            ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Content("~/");
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
         {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return LocalRedirect(Url.Content("~/"));
+            }
+
             returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl! : Url.Content("~/");
             ReturnUrl = returnUrl;
             if (!ModelState.IsValid)
